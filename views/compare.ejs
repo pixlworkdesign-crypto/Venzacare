@@ -1,105 +1,151 @@
 <%- include('partials/header') %>
 
-<section class="page-hero">
+<% var ids = picked.map(function (h) { return h.id; }), n = picked.length;
+   var availWords = { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Waiting list' };
+   function urlFor(list) { return list.length ? '/compare?h=' + list.join(',') : '/compare?clear=1'; }
+   function without(i) { var x = ids.slice(); x.splice(i, 1); return urlFor(x); }
+   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+   function groupItems(h, name) { var g = homeFacilities(SITE, h).filter(function (x) { return x.group === name; })[0]; return g ? g.items : []; }
+   function union(fn) { var out = []; picked.forEach(function (h) { fn(h).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); }); return out; }
+   var yes = '<span class="cmp-yes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr-only">Yes</span></span>';
+   var no = '<span class="cmp-no" aria-hidden="true">–</span><span class="sr-only">Not listed</span>';
+   var enquire = '<span class="cmp-na">Please enquire</span>', unknown = '<span class="cmp-na">Information unavailable</span>';
+
+   /* Sections of rows. A "ticks" section turns lists into one row per item
+      with a tick for each home that lists it. A section or row with nothing
+      for any home becomes one short line instead of a row of blanks. */
+   var sections = [
+     { title: 'At a glance', rows: [
+       { label: 'Address', cell: function (h) { return esc(h.town) + '<span class="cmp-sub">' + esc(h.postcode) + '</span>'; } },
+       { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Inspected ' + esc(d.cqcRatedOn) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">CQC report<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
+       { label: 'Beds', has: function (h) { return !!h.beds; }, cell: function (h) { return h.beds ? esc(h.beds) : unknown; } },
+       { label: 'Room availability', has: function (h) { return !!availWords[(h.details || {}).availability]; }, missing: 'Not published yet. Please enquire.', cell: function (h) { var d = h.details || {}; return availWords[d.availability] ? esc(availWords[d.availability]) + (d.availabilityNote ? '<span class="cmp-sub">' + esc(d.availabilityNote) + '</span>' : '') : enquire; } },
+       { label: 'Fees', has: function () { return false; }, missing: 'Fees depend on the care and room needed. Please enquire.' },
+     ] },
+     { title: 'Types of care', ticks: function (h) { return h.careTypes || []; } },
+     { title: 'Specialist care', ticks: function (h) { return h.specialisms || []; }, note: 'Not listed doesn’t always mean a home can’t help. Please ask.' },
+   ];
+   [['Rooms', 'Rooms'], ['Outdoors', 'Gardens and outdoors'], ['Indoor spaces', 'Communal areas'], ['Food & dining', 'Food and dining'], ['Daily life', 'Activities'], ['Health & wellbeing', 'Health and wellbeing'], ['Building & accessibility', 'Accessibility']].forEach(function (g) {
+     sections.push({ title: g[1], ticks: (function (name) { return function (h) { return groupItems(h, name); }; })(g[0]) });
+   });
+   sections.push({ title: 'Visiting and contact', rows: [
+     { label: 'Visiting', has: function (h) { return !!((h.details || {}).visitingHours || groupItems(h, 'Visiting').length); }, missing: 'Visiting times not published yet. Please enquire.', cell: function (h) { var d = h.details || {}; var v = groupItems(h, 'Visiting'); return (d.visitingHours ? esc(d.visitingHours) : '') + (v.length ? '<span class="cmp-sub">' + v.map(esc).join('<br>') + '</span>' : '') || enquire; } },
+     { label: 'Home manager', has: function (h) { return !!(h.details || {}).managerName; }, cell: function (h) { var d = h.details || {}; return d.managerName ? esc(d.managerName) : unknown; } },
+     { label: 'Reviews', has: function (h) { return !!reviewSummary(h); }, missing: 'No verified review score published yet.', cell: function (h) { var r = reviewSummary(h); if (!r) return unknown; return '<strong>' + esc(r.score) + '</strong> out of ' + esc(r.max) + '<span class="cmp-sub">' + esc(r.source) + (r.count ? ', ' + esc(r.count) + ' reviews' : '') + '</span>' + (r.url ? '<a class="cmp-sub" href="' + esc(r.url) + '" target="_blank" rel="noopener">Read reviews<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>' : ''); } },
+     { label: 'Phone', cell: function (h) { var p = (h.details || {}).phone || SITE.phone; return p ? '<a href="tel:' + esc(p.replace(/[^\d+]/g, '')) + '">' + esc(p) + '</a>' : unknown; } },
+   ] });
+   var others = all.filter(function (h) { return ids.indexOf(h.id) < 0; });
+   var canAdd = n > 0 && n < 3 && others.length; %>
+
+<section class="cmp-head">
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › <a href="/care-homes">Find a home</a> › Compare</div>
     <h1>Compare homes</h1>
-    <p>Put up to three of our homes side by side. Everything shown comes from each home’s own page; where we don’t have a detail yet, it says so.</p>
+    <p>Up to three homes side by side. Everything here comes from each home’s own page. Where we haven’t published a detail, it says so.</p>
   </div>
 </section>
 
-<% var ids = picked.map(function (h) { return h.id; });
-   var availWords = { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Waiting list' };
-   function urlFor(list) { return list.length ? '/compare?h=' + list.join(',') : '/compare'; }
-   function without(n) { var x = ids.slice(); x.splice(n, 1); return urlFor(x); }
-   function groupItems(h, name) { var g = homeFacilities(SITE, h).filter(function (x) { return x.group === name; })[0]; return g ? g.items : []; }
-   var specAll = [];
-   picked.forEach(function (h) { (h.specialisms || []).forEach(function (s) { if (specAll.indexOf(s) < 0) specAll.push(s); }); });
-   var unknown = '<span class="cmp-na">Information unavailable</span>', enquire = '<span class="cmp-na">Please enquire</span>';
-   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-   function listOr(items, fallback) { return items.length ? '<ul class="cmp-list">' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : fallback; }
-   var rows = [
-     { group: 'At a glance' },
-     { label: 'Town and postcode', cell: function (h) { return esc(h.town + ', ' + h.postcode); } },
-     { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Report: ' + esc(d.cqcRatedOn) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">CQC report<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
-     { label: 'Beds', cell: function (h) { return h.beds ? esc(h.beds) : unknown; } },
-     { label: 'Room availability', cell: function (h) { var d = h.details || {}; return availWords[d.availability] ? esc(availWords[d.availability]) + (d.availabilityNote ? '<span class="cmp-sub">' + esc(d.availabilityNote) + '</span>' : '') : enquire; } },
-     { label: 'Fees', cell: function () { return enquire; } },
-     { group: 'Care' },
-     { label: 'Types of care', cell: function (h) { return listOr(h.careTypes || [], unknown); } },
-     { label: 'Specialist care', cell: function (h) { return listOr(h.specialisms || [], enquire); } },
-     { group: 'The home' },
-     { label: 'Rooms and en-suite', cell: function (h) { return listOr(groupItems(h, 'Rooms'), enquire); } },
-     { label: 'Gardens and outdoors', cell: function (h) { return listOr(groupItems(h, 'Outdoors'), enquire); } },
-     { label: 'Communal areas', cell: function (h) { return listOr(groupItems(h, 'Indoor spaces'), enquire); } },
-     { label: 'Food and dining', cell: function (h) { return listOr(groupItems(h, 'Food & dining'), enquire); } },
-     { label: 'Activities', cell: function (h) { return listOr(groupItems(h, 'Daily life'), enquire); } },
-     { label: 'Health and wellbeing', cell: function (h) { return listOr(groupItems(h, 'Health & wellbeing'), enquire); } },
-     { label: 'Accessibility', cell: function (h) { return listOr(groupItems(h, 'Building & accessibility'), enquire); } },
-     { group: 'Visiting and contact' },
-     { label: 'Visiting', cell: function (h) { var d = h.details || {}; var v = groupItems(h, 'Visiting'); return (d.visitingHours ? '<p class="cmp-p">' + esc(d.visitingHours) + '</p>' : '') + (v.length ? listOr(v, '') : '') || enquire; } },
-     { label: 'Home manager', cell: function (h) { var d = h.details || {}; return d.managerName ? esc(d.managerName) : unknown; } },
-     { label: 'Reviews', cell: function (h) { var r = reviewSummary(h); if (!r) return unknown; return '<strong>' + esc(r.score) + ' out of ' + esc(r.max) + '</strong><span class="cmp-sub">' + esc(r.source) + (r.count ? ', ' + esc(r.count) + ' reviews' : '') + '</span>' + (r.url ? '<a class="cmp-sub" href="' + esc(r.url) + '" target="_blank" rel="noopener">Read the reviews<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>' : ''); } },
-     { label: 'Phone', cell: function (h) { var p = (h.details || {}).phone || SITE.phone; return p ? '<a href="tel:' + esc(p.replace(/[^\d+]/g, '')) + '">' + esc(p) + '</a>' : unknown; } },
-   ]; %>
-
-<section class="section cmp-section" data-compare-page="<%= ids.join(',') %>">
+<section class="cmp-section" data-compare-page="<%= ids.join(',') %>">
   <div class="container">
-    <form class="cmp-pick" action="/compare" method="get" id="cmpForm" aria-label="Choose homes to compare">
-      <% [0, 1, 2].forEach(function (n) { if (n > picked.length || n >= all.length) return; %>
-      <div class="field">
-        <label for="pick<%= n %>"><%= n < picked.length ? 'Home ' + (n + 1) : 'Add a home' %></label>
-        <select id="pick<%= n %>" name="h" data-slot="<%= n %>">
-          <% if (n === picked.length) { %><option value="">Choose a home…</option><% } %>
-          <% all.forEach(function (h) { var taken = ids.indexOf(h.id) > -1 && ids[n] !== h.id; if (taken) return; %><option value="<%= h.id %>" <%= ids[n] === h.id ? 'selected' : '' %>><%= h.name %>, <%= h.town %></option><% }) %>
-        </select>
-        <% if (n < picked.length) { %><a class="cmp-remove" href="<%= without(n) %>">Remove<span class="sr-only"> <%= picked[n].name %></span></a><% } %>
-      </div>
-      <% }) %>
-      <div class="cmp-pick__actions">
-        <button class="btn btn--primary btn--sm" type="submit" id="cmpGo">Update comparison</button>
-        <% if (picked.length) { %><a class="btn btn--ghost btn--sm" href="/compare?clear=1" id="cmpClear">Clear all</a><% } %>
-      </div>
-    </form>
-    <p class="cmp-status" id="cmpStatus" role="status" aria-live="polite"></p>
-
-    <% if (!picked.length) { %>
+    <% if (!n) { %>
     <div class="cmp-empty">
-      <h2 class="h3">Choose homes to compare</h2>
-      <p>Pick a home above, or use the <strong>Compare</strong> button on any home in <a href="/care-homes">Find a home</a>. You can compare up to three at a time, and the address of this page can be shared.</p>
+      <h2>Choose homes to compare</h2>
+      <p>Pick up to three. You can also use <strong>Compare</strong> on any home in <a href="/care-homes">Find a home</a>.</p>
+      <ul class="cmp-choose">
+        <% all.forEach(function (h) { %>
+        <li><a href="/compare?h=<%= h.id %>">
+          <% if (h.photo) { %><img src="<%= photoSrc(h.photo) %>" alt="" loading="lazy" /><% } %>
+          <span><strong><%= h.name %></strong><span class="cmp-sub"><%= h.town %></span></span>
+          <span class="cmp-choose__add">Add</span>
+        </a></li>
+        <% }) %>
+      </ul>
     </div>
     <% } else { %>
-    <% if (picked.length === 1 && all.length > 1) { %><p class="cmp-hint">Add another home above to see them side by side.</p><% } %>
-    <div class="table-wrap cmp-wrap" tabindex="0" role="region" aria-label="Comparison of <%= picked.map(function (h) { return h.name; }).join(', ') %>">
-      <table class="cmp cmp--n<%= picked.length %>">
+
+    <div class="cmp-bar">
+      <p class="cmp-bar__count"><%= n === 1 ? 'Add another home to compare side by side.' : 'Comparing ' + n + ' homes' %></p>
+      <div class="cmp-bar__tools">
+        <% if (n > 1) { %><label class="cmp-diff" hidden><input type="checkbox" id="cmpDiff" /> Only show differences</label><% } %>
+        <button type="button" class="cmp-link" id="cmpCopy" hidden>Copy link</button>
+        <a class="cmp-link" href="/compare?clear=1">Clear all</a>
+      </div>
+    </div>
+    <p class="sr-only" id="cmpStatus" role="status" aria-live="polite"></p>
+
+    <div class="cmp-grid" style="--cols: <%= n + (canAdd ? 1 : 0) %>">
+      <table class="cmp" role="table">
         <caption class="sr-only">Comparing <%= picked.map(function (h) { return h.name; }).join(', ') %></caption>
-        <thead>
-          <tr><th scope="col" class="cmp-corner"><span class="sr-only">Detail</span></th>
-            <% picked.forEach(function (h) { %>
-            <th scope="col" class="cmp-home">
-              <% if (h.photo) { %><img src="<%= photoSrc(h.photo) %>" alt="" loading="lazy" /><% } %>
+        <thead role="rowgroup">
+          <tr role="row" class="cmp-names">
+            <td class="cmp-label" aria-hidden="true"></td>
+            <% picked.forEach(function (h, i) { %>
+            <th scope="col" role="columnheader">
               <a href="/care-homes/<%= h.id %>"><%= h.name %></a>
-              <span class="cmp-town"><%= h.town %></span>
+              <a class="cmp-x" href="<%= without(i) %>" aria-label="Remove <%= h.name %>" title="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
             </th>
             <% }) %>
+            <% if (canAdd) { %><td class="cmp-addcol" aria-hidden="true"></td><% } %>
           </tr>
         </thead>
-        <tbody>
-          <% rows.forEach(function (r) { if (r.group) { %>
-          <tr class="cmp-group"><th scope="colgroup" colspan="<%= picked.length + 1 %>"><%= r.group %></th></tr>
-          <% } else { %>
-          <tr><th scope="row"><%= r.label %></th><% picked.forEach(function (h) { %><td><%- r.cell(h) %></td><% }) %></tr>
-          <% } }) %>
-          <tr class="cmp-actions"><th scope="row"><span class="sr-only">Next steps</span></th>
+        <tbody role="rowgroup">
+          <tr role="row" class="cmp-intro">
+            <td class="cmp-label" aria-hidden="true"></td>
             <% picked.forEach(function (h) { var p = (h.details || {}).phone || SITE.phone; %>
-            <td>
-              <a class="btn btn--primary btn--sm" href="/care-homes/<%= h.id %>#visit">Book a visit<span class="sr-only"> at <%= h.name %></span></a>
-              <a class="btn btn--ghost btn--sm" href="/care-homes/<%= h.id %>">View home<span class="sr-only">: <%= h.name %></span></a>
-              <a class="btn btn--ghost btn--sm" href="/contact?home=<%= encodeURIComponent(h.name) %>">Enquire<span class="sr-only"> about <%= h.name %></span></a>
-              <% if (p) { %><a class="btn btn--ghost btn--sm" href="tel:<%= p.replace(/[^\d+]/g, '') %>">Call<span class="sr-only"> <%= h.name %> on</span> <%= p %></a><% } %>
+            <td role="cell">
+              <a class="cmp-photo" href="/care-homes/<%= h.id %>" tabindex="-1" aria-hidden="true"><% if (h.photo) { %><img src="<%= photoSrc(h.photo) %>" alt="" loading="lazy" /><% } %></a>
+              <a class="btn btn--primary btn--sm cmp-book" href="/care-homes/<%= h.id %>#visit">Book a visit<span class="sr-only"> at <%= h.name %></span></a>
+              <span class="cmp-links">
+                <a href="/care-homes/<%= h.id %>">View home<span class="sr-only">: <%= h.name %></span></a>
+                <a href="/contact?home=<%= encodeURIComponent(h.name) %>">Enquire<span class="sr-only"> about <%= h.name %></span></a>
+                <% if (p) { %><a href="tel:<%= p.replace(/[^\d+]/g, '') %>">Call<span class="sr-only"> <%= h.name %></span></a><% } %>
+              </span>
             </td>
             <% }) %>
+            <% if (canAdd) { %>
+            <td role="cell" class="cmp-addcol">
+              <form class="cmp-add" action="/compare" method="get">
+                <% ids.forEach(function (id) { %><input type="hidden" name="h" value="<%= id %>" /><% }) %>
+                <label for="cmpAdd">Add a home</label>
+                <select id="cmpAdd" name="h">
+                  <option value="">Choose…</option>
+                  <% others.forEach(function (h) { %><option value="<%= h.id %>"><%= h.name %>, <%= h.town %></option><% }) %>
+                </select>
+                <button class="btn btn--ghost btn--sm" type="submit" id="cmpAddGo">Add</button>
+              </form>
+            </td>
+            <% } %>
           </tr>
+
+          <% sections.forEach(function (s) {
+               var rows = [];
+               if (s.ticks) {
+                 union(s.ticks).forEach(function (item) {
+                   var cells = picked.map(function (h) { return s.ticks(h).indexOf(item) > -1; });
+                   rows.push({ label: item, cells: cells.map(function (c) { return c ? yes : no; }), same: cells.every(function (c) { return c === cells[0]; }) });
+                 });
+               } else {
+                 s.rows.forEach(function (r) {
+                   var known = picked.map(function (h) { return r.has ? r.has(h) : true; });
+                   if (!known.some(Boolean)) { rows.push({ label: r.label, empty: r.missing || 'Not published yet. Please enquire.' }); return; }
+                   var cells = picked.map(function (h) { return r.cell(h); });
+                   rows.push({ label: r.label, cells: cells, same: n > 1 && cells.every(function (c) { return c === cells[0]; }) });
+                 });
+               }
+               var allSame = rows.length && rows.every(function (r) { return r.same || r.empty; }); %>
+          <% if (!rows.length) { %>
+          <tr role="row" class="cmp-group cmp-group--empty is-same"><th scope="row" role="rowheader"><%= s.title %></th><td role="cell" colspan="<%= n + (canAdd ? 1 : 0) %>"><span class="cmp-na">Not published for these homes yet. Please enquire.</span></td></tr>
+          <% return; } %>
+          <tr role="row" class="cmp-group<%= allSame ? ' is-same' : '' %>"><th scope="colgroup" role="rowheader" colspan="<%= n + 1 + (canAdd ? 1 : 0) %>"><%= s.title %></th></tr>
+          <% rows.forEach(function (r) { %>
+          <tr role="row" class="cmp-row<%= r.empty ? ' cmp-row--empty' : '' %><%= r.same ? ' is-same' : '' %>">
+            <th scope="row" role="rowheader"><%= r.label %></th>
+            <% if (r.empty) { %><td role="cell" colspan="<%= n + (canAdd ? 1 : 0) %>"><span class="cmp-na"><%= r.empty %></span></td>
+            <% } else { r.cells.forEach(function (c) { %><td role="cell"><%- c %></td><% }); if (canAdd) { %><td class="cmp-addcol" aria-hidden="true"></td><% } } %>
+          </tr>
+          <% }) %>
+          <% if (s.note && rows.length) { %><tr role="row" class="cmp-note"><td role="cell" colspan="<%= n + 1 + (canAdd ? 1 : 0) %>"><%= s.note %></td></tr><% } %>
+          <% }) %>
         </tbody>
       </table>
     </div>
@@ -108,13 +154,25 @@
 </section>
 
 <script>
-  /* Picking a home in a list updates the comparison straight away. */
   (function () {
-    var form = document.getElementById('cmpForm'); if (!form) return;
-    var go = document.getElementById('cmpGo'); if (go) go.hidden = true;
-    form.querySelectorAll('select').forEach(function (sel) {
-      sel.addEventListener('change', function () { form.submit(); });
-    });
+    var go = document.getElementById('cmpAddGo'), sel = document.getElementById('cmpAdd');
+    if (go && sel) { go.hidden = true; sel.addEventListener('change', function () { if (sel.value) sel.form.submit(); }); }
+    var status = document.getElementById('cmpStatus');
+    var diff = document.getElementById('cmpDiff');
+    if (diff) {
+      diff.closest('label').hidden = false;
+      diff.addEventListener('change', function () {
+        document.querySelector('.cmp').classList.toggle('only-diff', diff.checked);
+        status.textContent = diff.checked ? 'Showing only the rows where the homes differ.' : 'Showing every row.';
+      });
+    }
+    var copy = document.getElementById('cmpCopy');
+    if (copy && navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener('click', function () {
+        navigator.clipboard.writeText(location.href).then(function () { copy.textContent = 'Link copied'; status.textContent = 'Link to this comparison copied.'; setTimeout(function () { copy.textContent = 'Copy link'; }, 2500); });
+      });
+    }
   })();
 </script>
 

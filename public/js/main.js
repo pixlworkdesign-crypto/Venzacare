@@ -250,7 +250,7 @@
     var onPage = page.getAttribute('data-compare-page');
     if (!onPage && list.length && !/[?&]h=/.test(location.search)) { location.replace('/compare?h=' + list.map(function (x) { return encodeURIComponent(x.id); }).join(',')); return; }
     var names = {};
-    document.querySelectorAll('.cmp-home a').forEach(function (a) { names[a.getAttribute('href').split('/').pop()] = a.textContent.trim(); });
+    document.querySelectorAll('.cmp-names th > a:first-child').forEach(function (a) { names[a.getAttribute('href').split('/').pop()] = a.textContent.trim(); });
     list = onPage ? onPage.split(',').map(function (id) { return { id: id, name: names[id] || id }; }) : [];
     save(list);
     return;
@@ -261,11 +261,14 @@
 
   var tray = document.createElement('div');
   tray.className = 'compare-tray'; tray.setAttribute('role', 'region'); tray.setAttribute('aria-label', 'Homes to compare');
-  tray.innerHTML = '<div class="compare-tray__in"><p class="compare-tray__list"></p><div class="compare-tray__btns"><a class="btn btn--primary btn--sm compare-tray__go" href="/compare">Compare</a><button type="button" class="btn btn--ghost btn--sm compare-tray__clear">Clear</button></div></div><p class="sr-only" role="status" aria-live="polite"></p>';
+  tray.innerHTML = '<div class="compare-tray__in"><p class="compare-tray__label"></p><ul class="compare-tray__chips"></ul><div class="compare-tray__btns"><button type="button" class="compare-tray__clear">Clear</button><a class="btn btn--sm compare-tray__go" href="/compare">Compare</a></div></div><p class="sr-only" role="status" aria-live="polite"></p>';
   document.body.appendChild(tray);
   var live = tray.querySelector('[role="status"]');
+  var x = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
   function has(id) { return list.some(function (x) { return x.id === id; }); }
+  function remove(id) { var it = list.filter(function (x) { return x.id === id; })[0]; list = list.filter(function (x) { return x.id !== id; }); save(list); render(); if (it) live.textContent = it.name + ' removed from compare.'; }
   function render() {
     buttons.forEach(function (b) {
       var on = has(b.getAttribute('data-compare'));
@@ -275,18 +278,22 @@
     });
     tray.hidden = !list.length;
     document.body.classList.toggle('has-compare-tray', !!list.length);
-    tray.querySelector('.compare-tray__list').textContent = list.length + ' of ' + MAX + ' chosen: ' + list.map(function (x) { return x.name; }).join(', ');
+    tray.querySelector('.compare-tray__label').textContent = list.length + ' of ' + MAX + ' homes';
+    var chips = list.map(function (h) { return '<li>' + esc(h.name) + '<button type="button" data-remove="' + esc(h.id) + '" aria-label="Remove ' + esc(h.name) + '">' + x + '</button></li>'; });
+    if (list.length < MAX) chips.push('<li class="compare-tray__slot" aria-hidden="true">' + (list.length < 2 ? 'Add another home' : 'Add one more (optional)') + '</li>');
+    tray.querySelector('.compare-tray__chips').innerHTML = chips.join('');
     var go = tray.querySelector('.compare-tray__go');
     go.href = '/compare?h=' + list.map(function (x) { return encodeURIComponent(x.id); }).join(',');
     go.textContent = list.length > 1 ? 'Compare ' + list.length + ' homes' : 'Compare';
   }
+  tray.addEventListener('click', function (e) { var r = e.target.closest('[data-remove]'); if (r) remove(r.getAttribute('data-remove')); });
   buttons.forEach(function (b) {
     b.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       var id = b.getAttribute('data-compare'), name = b.getAttribute('data-compare-name');
-      if (has(id)) { list = list.filter(function (x) { return x.id !== id; }); live.textContent = name + ' removed from compare.'; }
-      else if (list.length >= MAX) { live.textContent = 'You can compare up to ' + MAX + ' homes. Remove one first.'; tray.querySelector('.compare-tray__list').focus && tray.classList.add('is-full'); setTimeout(function () { tray.classList.remove('is-full'); }, 1500); return; }
-      else { list.push({ id: id, name: name }); live.textContent = name + ' added to compare. ' + list.length + ' of ' + MAX + ' chosen.'; }
+      if (has(id)) { remove(id); return; }
+      if (list.length >= MAX) { live.textContent = 'You can compare up to ' + MAX + ' homes. Remove one first.'; tray.classList.add('is-full'); setTimeout(function () { tray.classList.remove('is-full'); }, 2000); return; }
+      list.push({ id: id, name: name }); live.textContent = name + ' added to compare. ' + list.length + ' of ' + MAX + ' chosen.';
       save(list); render();
     });
   });

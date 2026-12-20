@@ -18,22 +18,22 @@
     <h2 class="h2">What each home specialises in</h2>
     <p class="lead">The care and specialist support each of our homes offers. If you can’t see the need you’re referring for, call us. A home can often support more than is listed here.</p>
 
-    <div class="table-wrap cmp-wrap">
-      <table class="cmp">
+    <div class="spec-wrap" tabindex="0" role="region" aria-label="Care offered at each home">
+      <table class="spec-table">
         <thead>
           <tr><th scope="col"><span class="sr-only">Care</span></th>
             <% homes.forEach(function (h) { %>
-            <th scope="col"><a href="/care-homes/<%= h.id %>"><%= h.name %></a><span class="cmp-town"><%= h.town %></span></th>
+            <th scope="col"><a href="/care-homes/<%= h.id %>"><%= h.name %></a><span class="spec-town"><%= h.town %></span></th>
             <% }) %>
           </tr>
         </thead>
         <tbody>
-          <tr class="cmp-group"><th scope="rowgroup" colspan="<%= homes.length + 1 %>">Types of care</th></tr>
+          <tr class="spec-group"><th scope="rowgroup" colspan="<%= homes.length + 1 %>">Types of care</th></tr>
           <% careTypeNames(SITE).forEach(function (c) { %>
           <tr><th scope="row"><%= c %></th><% homes.forEach(function (h) { %><td><%- has(h.careTypes, c) ? tick : dash %></td><% }) %></tr>
           <% }) %>
           <% if (specialisms.length) { %>
-          <tr class="cmp-group"><th scope="rowgroup" colspan="<%= homes.length + 1 %>">Specialist care</th></tr>
+          <tr class="spec-group"><th scope="rowgroup" colspan="<%= homes.length + 1 %>">Specialist care</th></tr>
           <% specialisms.forEach(function (s) { %>
           <tr><th scope="row"><%= s %></th><% homes.forEach(function (h) { %><td><%- has(h.specialisms, s) ? tick : dash %></td><% }) %></tr>
           <% }) %>
