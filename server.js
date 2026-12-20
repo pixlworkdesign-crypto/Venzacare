@@ -180,14 +180,15 @@ const upload = multer({
 // Homepage
 app.get('/', wrap(async (req, res) => {
   const openJobs = await db.openJobs();
-  res.render('index', {
+  const liveHomes = await db.homes();
+  res.render('index', Object.assign(finderFilters(res.locals.SITE, liveHomes), {
     jsonLd: content.orgJsonLd(res.locals.SITE, res.locals.baseUrl),
     description: 'Venza Care UK runs care homes' + (res.locals.townText ? ' in ' + res.locals.townText : '') + ' — residential, nursing, dementia, respite and end-of-life care. See CQC ratings and book a visit.',
     homes: await db.homes(),
     jobs: openJobs.filter((j) => j.featured).slice(0, 3),
     openCount: openJobs.length,
     stats: await db.siteStats(),
-  });
+  }));
 }));
 
 // A linked team member's directory photo. Staff photos sit in private
@@ -271,6 +272,15 @@ app.get('/faqs', (req, res) => {
   });
 });
 
+/* "More filters" on the home finder: specialist care and facilities that at
+   least one live home offers (so a filter never leads to no homes at all). */
+function finderFilters(SITE, liveHomes) {
+  const offered = (names) => names.filter((n) => liveHomes.some((h) => (h.specialisms || []).concat(content.homeFacilityNames(h)).includes(n)));
+  const filterSpecialist = offered([...new Set(content.specialistCareOf(SITE).concat(...liveHomes.map((h) => h.specialisms || [])))]);
+  const filterFacilities = content.FACILITY_GROUPS.map((g) => ({ group: g.name, items: offered(content.facilitiesOf(SITE).filter((f) => f.group === g.name).map((f) => f.name)) })).filter((g) => g.items.length);
+  return { filterSpecialist, filterFacilities };
+}
+
 // Find a home (directory + filters)
 app.get('/care-homes', wrap(async (req, res) => {
   const q = (req.query.q || '').toString();
@@ -278,10 +288,7 @@ app.get('/care-homes', wrap(async (req, res) => {
   const careType = (req.query.careType || '').toString();
   const need = [].concat(req.query.need || []).map(String).filter(Boolean);
   const liveHomes = await db.homes();
-  // "More filters": specialist care and facilities that at least one live home offers.
-  const offered = (names) => names.filter((n) => liveHomes.some((h) => (h.specialisms || []).concat(content.homeFacilityNames(h)).includes(n)));
-  const filterSpecialist = offered([...new Set(content.specialistCareOf(res.locals.SITE).concat(...liveHomes.map((h) => h.specialisms || [])))]);
-  const filterFacilities = content.FACILITY_GROUPS.map((g) => ({ group: g.name, items: offered(content.facilitiesOf(res.locals.SITE).filter((f) => f.group === g.name).map((f) => f.name)) })).filter((g) => g.items.length);
+  const { filterSpecialist, filterFacilities } = finderFilters(res.locals.SITE, liveHomes);
   res.render('care-homes', {
     need, filterSpecialist, filterFacilities,
     title: 'Find a care home',
@@ -299,10 +306,16 @@ app.get('/care-homes', wrap(async (req, res) => {
 // Individual home
 // Compare up to three homes side by side (?h=id1,id2,id3)
 app.get('/compare', wrap(async (req, res) => {
+  // The picker form sends ?h=a&h=b; tidy that into one shareable ?h=a,b address.
+  if (Array.isArray(req.query.h)) {
+    const list = req.query.h.map(String).filter(Boolean);
+    return res.redirect(302, list.length ? '/compare?h=' + list.map(encodeURIComponent).join(',') : '/compare?clear=1');
+  }
   const all = await db.homes();
-  let ids = String(req.query.h || '').split(',').filter((id) => all.some((h) => h.id === id));
+  // Up to three different published homes, in the order chosen. Anything else
+  // in the address (unknown or repeated ids) is dropped.
+  let ids = String(req.query.h || '').split(',').map((x) => x.trim()).filter((id) => all.some((h) => h.id === id));
   ids = [...new Set(ids)].slice(0, 3);
-  for (const h of all) { if (ids.length >= Math.min(2, all.length)) break; if (!ids.includes(h.id)) ids.push(h.id); }
   const picked = await Promise.all(ids.map((id) => withManager(all.find((h) => h.id === id))));
   res.render('compare', {
     title: 'Compare our care homes',
@@ -311,12 +324,40 @@ app.get('/compare', wrap(async (req, res) => {
   });
 }));
 
+/* QR codes are drawn here on the server (no third-party QR service sees the
+   address). Only two kinds are made: a home's own page, and "tel:" for a
+   phone number — so this can't be used as a general QR generator. */
+const qrcode = require('qrcode-generator');
+function qrSvg(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount(), m = 4, size = n + m * 2;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+function sendQr(res, text) {
+  res.set('Content-Type', 'image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(qrSvg(text));
+}
+app.get('/qr/tel.svg', (req, res) => {
+  const n = String(req.query.n || '').replace(/[^\d+]/g, '');
+  if (n.length < 5 || n.length > 16) return res.status(400).end();
+  sendQr(res, 'tel:' + n);
+});
+app.get('/care-homes/:id/qr.svg', wrap(async (req, res) => {
+  const home = await db.home(req.params.id);
+  if (!home) return notFound(res);
+  sendQr(res, res.locals.baseUrl + '/care-homes/' + home.id);
+}));
+
 // A one-page printable brochure for a home (print or save as PDF from the browser).
 app.get('/care-homes/:id/brochure', wrap(async (req, res) => {
   const found = await db.home(req.params.id);
   if (!found) return notFound(res);
   const home = await withManager(found);
-  res.render('brochure', { home, pageUrl: res.locals.baseUrl + '/care-homes/' + home.id });
+  const pageUrl = res.locals.baseUrl + '/care-homes/' + home.id;
+  res.render('brochure', { home, pageUrl, qr: qrSvg(pageUrl) });
 }));
 
 app.get('/care-homes/:id', wrap(async (req, res) => {
@@ -659,7 +700,9 @@ async function contactLocals(extra) {
 }
 
 app.get('/contact', wrap(async (req, res) => {
-  res.render('contact', await contactLocals());
+  // "Enquire" from a home or the compare page starts the message for them.
+  const about = (await db.homes()).find((h) => h.name === String(req.query.home || ''));
+  res.render('contact', await contactLocals(about ? { form: { message: 'I’d like to find out more about ' + about.name + '.' } } : {}));
 }));
 
 app.post('/contact', wrap(async (req, res) => {
@@ -695,66 +738,63 @@ app.post('/callback', wrap(async (req, res) => {
    managers referring someone in. Referrals land in the enquiries list as a
    message with the subject "Professional referral", so no new table is
    needed. Only initials and age are asked for — no names or NHS numbers. */
-const REFERRAL_URGENCY = ['', 'Ready for discharge now', 'Within a week', 'Within a month', 'Planning ahead'];
-const REFERRAL_FUNDING = ['', 'NHS Continuing Healthcare', 'Local authority', 'Self-funded', 'Not sure yet'];
+/* ---------- Professional referrals ----------
+   Kept in the staff hub (hub record collection "referrals", nothing to
+   migrate), with only a short "you have a new referral" email to
+   REFERRAL_EMAIL. Nothing about the person is emailed or logged. */
+const formguard = require('./formguard');
+const referrals = require('./referrals');
 
-async function professionalsLocals(extra) {
+async function professionalsLocals(req, res, extra) {
   const homes = await db.homes();
   const specialisms = [...new Set(homes.flatMap((h) => h.specialisms || []))].sort();
   return Object.assign({
     title: 'For professionals',
     description: 'Refer someone to a Venza Care UK home. For hospital discharge teams, social workers, Continuing Healthcare teams and case managers — see each home’s specialist care and send a referral.',
-    homes, specialisms, urgencies: REFERRAL_URGENCY, fundings: REFERRAL_FUNDING,
-    sent: false, error: null, form: {},
+    homes, specialisms, R: referrals.OPTIONS,
+    sent: null, error: null, errors: {}, form: {},
+    formToken: formguard.issue(req, res),
   }, extra || {});
 }
 
 app.get('/professionals', wrap(async (req, res) => {
-  res.render('professionals', await professionalsLocals());
+  const ref = /^REF-[A-Z0-9]{6}$/.test(String(req.query.sent || '')) ? String(req.query.sent) : '';
+  res.render('professionals', await professionalsLocals(req, res, ref ? { sent: { ref, duplicate: req.query.dup === '1' } } : {}));
 }));
 
 app.post('/professionals/refer', wrap(async (req, res) => {
   const f = req.body || {};
-  if (f.website) return res.redirect('/professionals'); // honeypot
-  const t = (v, n) => String(v || '').trim().slice(0, n);
-  const list = (v) => [].concat(v || []).map((x) => t(x, 80)).filter(Boolean);
-  const locals = await professionalsLocals();
-  const pick = (v, allowed) => (allowed.includes(v) ? v : '');
-  const form = {
-    name: t(f.name, 120), role: t(f.role, 120), organisation: t(f.organisation, 160),
-    phone: t(f.phone, 40), email: t(f.email, 200),
-    initials: t(f.initials, 6), age: /^\d{1,3}$/.test(t(f.age, 3)) ? t(f.age, 3) : '',
-    location: pick(t(f.location, 40), ['In hospital', 'At home', 'In another care home', 'Other']),
-    urgency: pick(t(f.urgency, 40), REFERRAL_URGENCY), funding: pick(t(f.funding, 40), REFERRAL_FUNDING),
-    care: list(f.care).filter((c) => content.careTypeNames(res.locals.SITE).includes(c)),
-    needs: list(f.needs).filter((s) => locals.specialisms.includes(s)),
-    home: pick(t(f.home, 120), locals.homes.map((h) => h.name)),
-    notes: t(f.notes, 2000), consent: f.consent === 'yes',
-  };
-  if (!form.name || !form.organisation || !form.phone || !form.email || !form.consent) {
-    return res.render('professionals', Object.assign(locals, {
-      form, error: 'Please give your name, organisation, phone and email, and confirm the person knows you’re contacting us.',
-    }));
+  const locals = await professionalsLocals(req, res);
+  const again = (extra) => { res.status(extra.status || 400); return res.render('professionals', Object.assign(locals, extra)); };
+
+  // Bots: a filled-in hidden field gets a quiet "thanks" with nothing stored.
+  if (f.website) return res.redirect(303, '/professionals?sent=1#refer');
+  const guard = formguard.check(req, f._form);
+  if (guard) {
+    return again({ form: referrals.clean(f, locals, res.locals.SITE).form, error: guard === 'expired'
+      ? 'This page was open for a long time, so for security we couldn’t send it. Please check the details and press Send again.'
+      : 'Sorry, we couldn’t send that. Please check the details and press Send again.' });
   }
-  const rows = [
-    ['Referrer', form.name + (form.role ? ', ' + form.role : '')], ['Organisation', form.organisation],
-    ['Phone', form.phone], ['Email', form.email],
-    ['Person', [form.initials, form.age && 'aged ' + form.age].filter(Boolean).join(', ')],
-    ['Where now', form.location], ['How soon', form.urgency], ['Funding', form.funding],
-    ['Care needed', form.care.join(', ')], ['Specialist needs', form.needs.join(', ')],
-    ['Preferred home', form.home || 'Any'], ['Notes', form.notes],
-  ];
-  await db.addMessage({
-    name: form.name,
-    email: form.email,
-    phone: form.phone,
-    subject: 'Professional referral',
-    bestTime: form.urgency,
-    home: form.home,
-    message: rows.slice(1).filter((r) => r[1] && !['Phone', 'Email'].includes(r[0])).map((r) => r[0] + ': ' + r[1]).join('. ') + '.',
-  });
-  alert(req, res, 'Professional referral: ' + form.organisation, rows, form.email);
-  res.render('professionals', Object.assign(locals, { sent: true }));
+  const ip = formguard.ipKey(req);
+  if (!formguard.allow('ref:' + ip, 20, 60 * 60 * 1000) || (await referrals.recentFrom(ip, 60 * 60 * 1000)) >= 5) {
+    return again({ status: 429, form: referrals.clean(f, locals, res.locals.SITE).form, error: 'We’ve had several referrals from here in the last hour. Please call us instead, or try again later.' });
+  }
+
+  const { form, errors } = referrals.clean(f, locals, res.locals.SITE);
+  if (Object.keys(errors).length) {
+    return again({ form, errors, error: 'Please correct the ' + (Object.keys(errors).length === 1 ? 'highlighted field' : Object.keys(errors).length + ' highlighted fields') + ' below.' });
+  }
+
+  let saved;
+  try {
+    saved = await referrals.save(form, { ip, homes: locals.homes });
+  } catch (err) {
+    console.error('[referral] could not be saved:', err.message); // no form content in logs
+    return again({ status: 500, form, error: 'Sorry, something went wrong and your referral wasn’t sent. Please try again, or call us on ' + res.locals.SITE.phone + '.' });
+  }
+  if (!saved.duplicate) referrals.notify(saved.record, siteUrl(req));
+  // Post/redirect/get, so refreshing the page can't send it twice.
+  res.redirect(303, '/professionals?sent=' + encodeURIComponent(saved.record.ref) + (saved.duplicate ? '&dup=1' : '') + '#referDone');
 }));
 
 /* Google for Jobs listing for a vacancy. Salary is only included when it can

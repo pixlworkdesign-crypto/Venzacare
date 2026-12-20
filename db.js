@@ -763,6 +763,11 @@ const EMPTY_DETAILS = {
   testimonials: [],      // [{ quote, by }] from families, shown on the home's page
   reviewScore: '',       // e.g. 9.6
   reviewCount: '',
+  reviewSource: '',      // where the score comes from: carehome.co.uk, Google or another named site
+  reviewMax: '',         // the score's scale, e.g. 10 (blank: 10, or 5 for Google)
+  reviewUrl: '',         // page with the reviews (blank: the carehome.co.uk or Google link)
+  reviewUpdated: '',     // when staff last checked the score, YYYY-MM-DD or YYYY-MM
+  operatorSince: '',     // YYYY-MM Venza Care took over; earlier reviews are never shown
   parking: '',           // getting here / parking notes
   archived: false,       // hidden from the website, kept in the staff hub
 };
@@ -980,11 +985,14 @@ const digitsOnly = (v) => String(v || '').replace(/\D/g, '');
 async function findPersonData({ email, phone } = {}) {
   const e = String(email || '').trim();
   const p = digitsOnly(phone);
-  if (!e && p.length < 6) return { applications: [], messages: [], progress: [] };
+  if (!e && p.length < 6) return { applications: [], messages: [], progress: [], referrals: [] };
   const rows = await backend.findPersonRows(e, p.length >= 6 ? p : '');
   const ids = new Set(rows.messages.map((m) => m.id));
   const progress = (await backend.recList('enquiry_progress')).filter((r) => ids.has(r.id));
-  return Object.assign(rows, { progress });
+  // Professional referrals hold the referrer's own contact details.
+  const referrals = (await backend.recList('referrals')).filter((r) =>
+    (e && String(r.email || '').toLowerCase() === e.toLowerCase()) || (p.length >= 6 && digitsOnly(r.phone).endsWith(p.slice(-10))));
+  return Object.assign(rows, { progress, referrals });
 }
 
 // Delete it all. Returns the CV storage keys and visit claims to clean up.
@@ -994,9 +1002,10 @@ async function deletePersonData(query) {
   await backend.deleteApplicationsById(found.applications.map((a) => a.id));
   await backend.deleteMessagesById(msgIds);
   for (const p of found.progress) await backend.recDelete('enquiry_progress', p.id);
+  for (const r of found.referrals) await backend.recDelete('referrals', r.id);
   return {
     applications: found.applications.length,
-    messages: found.messages.length,
+    messages: found.messages.length + found.referrals.length,
     cvPaths: found.applications.map((a) => a.cvPath).filter(Boolean),
     claimIds: found.progress.map((p) => p.claimId).filter(Boolean),
   };

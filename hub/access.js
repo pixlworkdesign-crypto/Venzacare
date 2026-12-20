@@ -12,6 +12,7 @@ const AREAS = [
   { key: 'photos', label: 'Website photos', hint: 'Site images, the Our team page, and each home’s photos and manager photo', levels: ['none', 'edit'] },
   { key: 'availability', label: 'Room availability', hint: 'The “rooms available” / “waiting list” badge on the website', levels: ['none', 'view', 'edit'] },
   { key: 'enquiries', label: 'Enquiries & visit requests', hint: 'Families asking about care, callbacks and visits', levels: ['none', 'view', 'edit'] },
+  { key: 'referrals', label: 'Professional referrals', hint: 'Referrals from hospitals, social workers and other professionals', levels: ['none', 'view', 'edit'] },
   { key: 'jobs', label: 'Jobs', hint: 'Post, edit and close vacancies', levels: ['none', 'view', 'edit'] },
   { key: 'applications', label: 'Job applications & CVs', hint: 'Applicants’ details, CVs and recruitment messages', levels: ['none', 'view', 'edit'] },
   { key: 'noticeboard', label: 'Noticeboard', hint: 'Everyone can read. “Edit” means they can post announcements', levels: ['view', 'edit'] },
@@ -23,12 +24,12 @@ const AREAS = [
 ];
 
 const PRESETS = {
-  'Site administrator': { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'edit', people: 'edit', activity: 'view' },
-  'Admin':            { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'edit', activity: 'view' },
-  'Home manager':     { homes: 'edit', photos: 'none', availability: 'edit', enquiries: 'edit', jobs: 'edit', applications: 'view', noticeboard: 'edit', documents: 'view', certificates: 'view', privacy: 'none', people: 'none', activity: 'view' },
-  'Recruitment / HR': { homes: 'view', photos: 'none', availability: 'none', enquiries: 'none', jobs: 'edit', applications: 'edit', noticeboard: 'view', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'none', activity: 'none' },
-  'Reception':        { homes: 'view', photos: 'none', availability: 'view', enquiries: 'edit', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
-  'Carer / staff':    { homes: 'none', photos: 'none', availability: 'none', enquiries: 'none', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
+  'Site administrator': { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'edit', people: 'edit', activity: 'view' },
+  'Admin':            { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'edit', activity: 'view' },
+  'Home manager':     { homes: 'edit', photos: 'none', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'view', noticeboard: 'edit', documents: 'view', certificates: 'view', privacy: 'none', people: 'none', activity: 'view' },
+  'Recruitment / HR': { homes: 'view', photos: 'none', availability: 'none', enquiries: 'none', referrals: 'none', jobs: 'edit', applications: 'edit', noticeboard: 'view', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'none', activity: 'none' },
+  'Reception':        { homes: 'view', photos: 'none', availability: 'view', enquiries: 'edit', referrals: 'view', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
+  'Carer / staff':    { homes: 'none', photos: 'none', availability: 'none', enquiries: 'none', referrals: 'none', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
 };
 const PRESET_NAMES = Object.keys(PRESETS);
 // Access levels that count as "managers" for documents shared with managers only.

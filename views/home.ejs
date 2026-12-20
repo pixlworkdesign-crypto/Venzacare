@@ -1,105 +1,136 @@
 <%- include('partials/header') %>
 
-<% var d = home.details || {}; var homePhone = d.phone || SITE.phone; var homeTel = homePhone.replace(/\s/g,''); %>
-<section class="page-hero home-hero<%= home.photo ? ' has-photo' : '' %>"<% if (home.photo) { %> style="--hero-photo:url('<%= photoSrc(home.photo) %>');"<% } %>>
-  <div class="container">
-    <div class="crumbs"><a href="/">Home</a> › <a href="/care-homes">Find a home</a> › <%= home.name %></div>
-    <a class="home-card__rating <%= cqcClass(home) %> home-hero__rating" href="#cqc">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z"/></svg>
-      CQC: <%= cqcLabel(home) %>
-    </a>
-    <h1><%= home.name %></h1>
-    <p><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px" aria-hidden="true"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg> <%= home.town %> · <%= home.postcode %></p>
-    <% if (!team.manager.example) { %>
-    <a class="hero-team" href="#manager">
-      <span class="hero-team__face"><% if (team.manager.photo) { %><img src="<%= photoSrc(team.manager.photo) %>" alt="" /><% } else { %><%= team.manager.name.split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase() %><% } %></span>
-      <span class="hero-team__txt"><b><%= team.manager.name %></b><span>Home Manager</span></span>
-    </a>
+<% var d = home.details || {}; var homePhone = d.phone || SITE.phone; var homeTel = homePhone.replace(/[^\d+]/g,'');
+   var facs = homeFacilities(SITE, home);
+   function grp(name) { var g = facs.filter(function (x) { return x.group === name; })[0]; return g ? g.items : []; }
+   var rooms = grp('Rooms');
+   var lifeGroups = facs.filter(function (g) { return ['Daily life', 'Food & dining'].indexOf(g.group) > -1; });
+   var placeGroups = facs.filter(function (g) { return ['Rooms', 'Daily life', 'Food & dining'].indexOf(g.group) < 0; });
+   var M = team.manager, hasManager = !M.example;
+   var rv = reviewSummary(home), revs = approvedTestimonials(home), hasReviews = !!(rv || revs.length);
+   var careInfo = careTypesOf(SITE).filter(function (c) { return home.careTypes.indexOf(c.name) > -1; });
+   var tabs = [['overview', 'Overview', true], ['care', 'Care', careInfo.length || (home.specialisms || []).length],
+     ['accommodation', 'Accommodation', rooms.length], ['facilities', 'Facilities', placeGroups.length], ['life', 'Life here', lifeGroups.length],
+     ['team', 'Team', hasManager], ['reviews', 'Reviews', hasReviews], ['cqc', 'CQC', true], ['location', 'Location', true], ['visit', 'Visit and contact', true]]
+     .filter(function (t) { return t[2]; }); %>
+
+<section class="home-top" aria-labelledby="homeName">
+  <div class="container home-top__grid">
+    <div class="home-top__text">
+      <div class="crumbs"><a href="/">Home</a> › <a href="/care-homes">Find a home</a> › <%= home.name %></div>
+      <h1 id="homeName"><%= home.name %></h1>
+      <p class="home-top__where"><%= homeAddress(home) %></p>
+      <ul class="home-top__facts">
+        <li><a href="#cqc">CQC rating: <strong><%= cqcLabel(home) %></strong></a></li>
+        <% if (home.beds) { %><li><%= home.beds %> beds</li><% } %>
+        <% if (d.availability) { %><li class="avail-line is-<%= d.availability %>"><%= { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Currently a waiting list' }[d.availability] %></li><% } %>
+      </ul>
+      <div class="home-top__actions">
+        <a href="#visit" class="btn btn--primary">Book a visit</a>
+        <% if (homePhone) { %><a href="tel:<%= homeTel %>" class="btn btn--ghost">Call <%= homePhone %></a><% } %>
+      </div>
+      <p class="home-top__more">
+        <a href="/care-homes/<%= home.id %>/brochure">Printable brochure</a>
+        <button type="button" class="link-btn home-card__compare home-top__compare" hidden data-compare="<%= home.id %>" data-compare-name="<%= home.name %>" aria-pressed="false">Compare<span class="sr-only"> <%= home.name %></span></button>
+        <a href="/compare?h=<%= home.id %>" class="home-top__cmp-fallback">Compare with other homes</a>
+      </p>
+    </div>
+    <% if (home.photo) { %>
+    <div class="home-top__photo"><img src="<%= photoSrc(home.photo) %>" alt="Outside <%= home.name %>" /></div>
     <% } %>
   </div>
 </section>
-<% if (home.photo) { %><div class="home-hero__photo" role="img" aria-label="Outside <%= home.name %>" style="background-image:url('<%= photoSrc(home.photo) %>');"></div><% } %>
+
+<nav class="home-tabs" aria-label="Sections of this page">
+  <div class="container"><ul class="home-tabs__list">
+    <% tabs.forEach(function (t, i) { %><li><a href="#<%= t[0] %>" data-tab="<%= t[0] %>"<%- i === 0 ? ' aria-current="true"' : '' %>><%= t[1] %></a></li><% }) %>
+  </ul></div>
+</nav>
 
 <link rel="stylesheet" href="/css/team.css" />
-<%- include('partials/home-subnav', { home: home, current: 'home', team: team }) %>
-<section class="section" id="overview">
+<div class="home-body">
   <div class="container">
-    <div class="job-detail">
-      <div class="prose">
-        <p class="lead"><%= home.blurb %></p>
-        <h2>About this home</h2>
-        <div class="care-panel" id="care">
-          <h3>Types of care</h3>
-          <ul class="tick-list">
-            <% home.careTypes.forEach(function(c){ %>
-            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><%= c %></span></li>
-            <% }) %>
-          </ul>
 
-          <% if (home.specialisms && home.specialisms.length) { %>
-          <h3>Specialist care we support</h3>
-          <ul class="tick-list">
-            <% home.specialisms.forEach(function(s){ %>
-            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><%= s %></span></li>
-            <% }) %>
-          </ul>
-          <% } %>
-
-          <% var facs = homeFacilities(SITE, home); if (facs.length) { %>
-          <h3>Facilities &amp; daily life</h3>
-          <div class="fac-groups">
-            <% facs.forEach(function(g){ %>
-            <div class="fac-group">
-              <h4><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= g.icon %>"/></svg><%= g.group %></h4>
-              <ul><% g.items.forEach(function (x) { %><li><%= x %></li><% }) %></ul>
-            </div>
+    <section class="home-sec" id="overview" aria-labelledby="h-overview">
+      <h2 id="h-overview">Overview</h2>
+      <div class="home-sec__two">
+        <div>
+          <% if (home.blurb) { %><p class="lead"><%= home.blurb %></p><% } %>
+          <% if (home.gallery && home.gallery.length) { %>
+          <div class="gallery-grid">
+            <% home.gallery.forEach(function(g, gi){ %>
+            <button type="button" class="gallery-item" data-full="<%= photoSrc(g) %>" aria-label="View photo <%= gi+1 %> of <%= home.gallery.length %>" style="background-image:url('<%= photoSrc(g) %>');"></button>
             <% }) %>
           </div>
           <% } %>
         </div>
+        <aside class="key-facts" aria-label="Key details">
+          <h3>Key details</h3>
+          <dl>
+            <% if (home.beds) { %><dt>Beds</dt><dd><%= home.beds %></dd><% } %>
+            <dt>Care</dt><dd><%= home.careTypes.join(', ') %></dd>
+            <% if (d.managerName) { %><dt>Manager</dt><dd><%= d.managerName %></dd><% } %>
+            <% if (d.visitingHours) { %><dt>Visiting</dt><dd><%= d.visitingHours %></dd><% } %>
+            <% if (d.availability && d.availabilityNote) { %><dt>Rooms</dt><dd><%= d.availabilityNote %></dd><% } %>
+            <dt>Phone</dt><dd><a href="tel:<%= homeTel %>"><%= homePhone %></a></dd>
+            <% if (d.email) { %><dt>Email</dt><dd><a href="mailto:<%= d.email %>"><%= d.email %></a></dd><% } %>
+          </dl>
+        </aside>
       </div>
-
-      <aside class="apply-card home-aside">
-        <% if (d.availability) { %>
-        <p class="avail-line is-<%= d.availability %>"><span class="dot" aria-hidden="true"></span><strong><%= { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Currently a waiting list' }[d.availability] %></strong><% if (d.availabilityNote) { %><br /><span class="muted"><%= d.availabilityNote %></span><% } %></p>
-        <% } %>
-        <h3>Key Details</h3>
-        <ul class="job-facts">
-          <li><span>Beds</span><span><%= home.beds %></span></li>
-          <% if (d.managerName) { %><li><span>Manager</span><span><%= d.managerName %></span></li><% } %>
-          <li><span>Call</span><span><a href="tel:<%= homeTel %>"><%= homePhone %></a></span></li>
-          <% if (d.email) { %><li><span>Email</span><span><a href="mailto:<%= d.email %>"><%= d.email %></a></span></li><% } %>
-          <% if (d.visitingHours) { %><li><span>Visiting</span><span><%= d.visitingHours %></span></li><% } %>
-        </ul>
-        <a href="#visit" class="btn btn--primary btn--block">Book a visit</a>
-        <p class="home-aside__more"><a href="/care-homes/<%= home.id %>/brochure" target="_blank" rel="noopener">Printable brochure</a> · <a href="/compare?h=<%= home.id %>">Compare with other homes</a></p>
-      </aside>
-    </div>
-
-    <!-- CQC -->
-    <div class="home-section" id="cqc">
-      <h2 class="h2">CQC rating</h2>
-      <div class="cqc-box">
-        <div class="cqc-box__rating <%= cqcClass(home) %>">
-          <span class="cqc-box__label">Care Quality Commission</span>
-          <strong><%= cqcLabel(home) %></strong>
-          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Latest report: <%= d.cqcRatedOn %></span><% } %>
-        </div>
-        <div>
-          <p style="margin-top:0;">The Care Quality Commission is the independent regulator of health and social care in England. <% if (cqcLabel(home) === 'Not yet rated') { %><%= home.name %> is registered with the CQC and has not yet been given a rating.<% } else { %>Its inspectors rated <%= home.name %> <strong><%= cqcLabel(home) %></strong>.<% } %></p>
-          <a class="btn btn--ghost btn--sm" href="<%= cqcReportUrl(home) %>" target="_blank" rel="noopener">Read the full CQC report ↗</a>
-          <% if (d.cqcLocationId) { %>
-          <div class="cqc-widget"><script src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
-          <% } %>
-        </div>
+      <% if (home.gallery && home.gallery.length) { %>
+      <div class="lightbox" id="lightbox" aria-hidden="true">
+        <button type="button" class="lightbox__close" aria-label="Close">&times;</button>
+        <button type="button" class="lightbox__nav lightbox__prev" aria-label="Previous photo">&#8249;</button>
+        <img class="lightbox__img" alt="<%= home.name %> photo" />
+        <button type="button" class="lightbox__nav lightbox__next" aria-label="Next photo">&#8250;</button>
       </div>
-    </div>
+      <% } %>
+    </section>
 
-    <!-- HOME MANAGER -->
-    <% var M = team.manager; if (!M.example) { %>
-    <div class="home-section tm" id="manager">
-      <h2 class="h2" style="font-size:1.6rem;">Your home manager</h2>
-      <div class="mgr-card">
+    <% if (careInfo.length || (home.specialisms || []).length) { %>
+    <section class="home-sec" id="care" aria-labelledby="h-care">
+      <h2 id="h-care">Care</h2>
+      <div class="care-defs">
+        <% careInfo.forEach(function (c) { %>
+        <div class="care-def"><h3><%= c.name %></h3><% if (c.description) { %><p><%= c.description %></p><% } %></div>
+        <% }) %>
+      </div>
+      <% if ((home.specialisms || []).length) { %>
+      <h3 class="home-sec__h3">Specialist care we support</h3>
+      <ul class="plain-cols"><% home.specialisms.forEach(function (s) { %><li><%= s %></li><% }) %></ul>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if (rooms.length) { %>
+    <section class="home-sec" id="accommodation" aria-labelledby="h-acc">
+      <h2 id="h-acc">Accommodation</h2>
+      <ul class="plain-cols"><% rooms.forEach(function (x) { %><li><%= x %></li><% }) %></ul>
+    </section>
+    <% } %>
+
+    <% if (placeGroups.length) { %>
+    <section class="home-sec" id="facilities" aria-labelledby="h-fac">
+      <h2 id="h-fac">Facilities</h2>
+      <div class="fac-cols">
+        <% placeGroups.forEach(function (g) { %><div><h3><%= g.group %></h3><ul><% g.items.forEach(function (x) { %><li><%= x %></li><% }) %></ul></div><% }) %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (lifeGroups.length) { %>
+    <section class="home-sec" id="life" aria-labelledby="h-life">
+      <h2 id="h-life">Life here</h2>
+      <div class="fac-cols">
+        <% lifeGroups.forEach(function (g) { %><div><h3><%= g.group %></h3><ul><% g.items.forEach(function (x) { %><li><%= x %></li><% }) %></ul></div><% }) %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (hasManager) { %>
+    <section class="home-sec tm" id="team" aria-labelledby="h-team">
+      <h2 id="h-team">Team</h2>
+      <div class="mgr-card" id="manager">
         <div class="ph ph--g3 mgr-card__photo" role="img" aria-label="<%= M.name %>"><span><%= M.name.split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase() %></span><% if (M.photo) { %><img src="<%= photoSrc(M.photo) %>" alt="" loading="lazy" /><% } %></div>
         <div>
           <h3><%= M.name %></h3>
@@ -107,30 +138,32 @@
           <% if (!M.exampleLetter) { M.letter.forEach(function (p) { %><p><%= p %></p><% }) } %>
         </div>
       </div>
-    </div>
+    </section>
     <% } %>
 
-    <% var revs = d.testimonials || []; if (revs.length || d.carehomeUrl || d.googleUrl) { %>
-    <div class="home-section reviews" id="reviews">
-      <div class="reviews__head">
-        <% if (d.reviewScore) { %><span class="reviews__score" aria-label="Review score <%= d.reviewScore %> out of 10"><%= d.reviewScore %></span><% } %>
-        <div class="reviews__title">
-          <h2><%= d.carehomeUrl && d.reviewScore ? 'carehome.co.uk review score for ' + home.name : 'What families say' %></h2>
-          <% if (d.reviewCount) { %><span><%= d.reviewCount %> reviews</span><% } %>
-        </div>
-        <div class="reviews__links">
-          <% if (d.carehomeUrl) { %><a href="<%= d.carehomeUrl %>" target="_blank" rel="noopener">Read all<%= d.reviewCount ? ' ' + d.reviewCount : '' %> reviews ↗</a><% } %>
-          <% if (d.googleUrl) { %><a href="<%= d.googleUrl %>" target="_blank" rel="noopener">Google reviews ↗</a><% } %>
+    <% if (hasReviews) { %>
+    <section class="home-sec reviews" id="reviews" aria-labelledby="h-reviews">
+      <h2 id="h-reviews">Reviews</h2>
+      <% if (rv) { %>
+      <div class="review-score">
+        <p class="review-score__num"><span class="review-score__big"><%= rv.score %></span> <span>out of <%= rv.max %></span></p>
+        <div>
+          <p class="review-score__src">Review score on <strong><%= rv.source %></strong><% if (rv.count) { %>, from <%= rv.count %> review<%= rv.count === 1 ? '' : 's' %><% } %>.</p>
+          <% if (rv.updated) { %><p class="review-score__meta">Last checked <%= new Date(rv.updated + (rv.updated.length === 7 ? '-01' : '') + 'T12:00:00').toLocaleDateString('en-GB', rv.updated.length === 7 ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' }) %></p><% } %>
+          <% if (rv.url) { %><p><a href="<%= rv.url %>" target="_blank" rel="noopener">Read the reviews on <%= rv.source %><span class="sr-only"> (opens in a new tab)</span></a></p><% } %>
+          <p class="review-score__note">Reviews are separate from the CQC rating, which is the independent regulator’s inspection result.</p>
         </div>
       </div>
+      <% } %>
       <% if (revs.length) { %>
+      <h3 class="home-sec__h3">What families tell us</h3>
       <div class="reviews__wrap">
         <button type="button" class="reviews__nav reviews__nav--prev" aria-label="Previous reviews" hidden>&#8249;</button>
-        <div class="reviews__track" tabindex="0" aria-label="Reviews">
+        <div class="reviews__track" tabindex="0" role="region" aria-label="Comments from families">
           <% revs.forEach(function (t) { var st = Math.max(0, Math.min(5, parseInt(t.stars, 10) || 0)); %>
           <figure class="review-card">
             <div class="review-card__top">
-              <% if (st) { %><span class="review-card__stars" aria-label="<%= st %> out of 5 stars"><% for (var k = 1; k <= 5; k++) { %><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="<%= k <= st ? 'on' : '' %>"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg><% } %></span><% } else { %><span></span><% } %>
+              <% if (st) { %><span class="review-card__stars" role="img" aria-label="<%= st %> out of 5 stars"><% for (var k = 1; k <= 5; k++) { %><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="<%= k <= st ? 'on' : '' %>"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg><% } %></span><% } else { %><span></span><% } %>
               <% if (t.date) { %><time datetime="<%= t.date %>"><%= new Date(t.date + (t.date.length === 7 ? '-01' : '') + 'T12:00:00').toLocaleDateString('en-GB', t.date.length === 7 ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }) %></time><% } %>
             </div>
             <blockquote><%= t.quote %></blockquote>
@@ -140,49 +173,60 @@
         </div>
         <button type="button" class="reviews__nav reviews__nav--next" aria-label="More reviews" hidden>&#8250;</button>
       </div>
+      <script>
+        (function () {
+          var wrap = document.querySelector('#reviews .reviews__wrap'); if (!wrap) return;
+          var track = wrap.querySelector('.reviews__track'), prev = wrap.querySelector('.reviews__nav--prev'), next = wrap.querySelector('.reviews__nav--next');
+          var smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+          function sync() { prev.hidden = track.scrollLeft < 8; next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8; }
+          function go(dir) { track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: smooth }); }
+          prev.addEventListener('click', function () { go(-1); }); next.addEventListener('click', function () { go(1); });
+          track.addEventListener('scroll', sync, { passive: true }); window.addEventListener('resize', sync); sync();
+        })();
+      </script>
       <% } %>
-    </div>
-    <script>
-      (function () {
-        var wrap = document.querySelector('#reviews .reviews__wrap'); if (!wrap) return;
-        var track = wrap.querySelector('.reviews__track'), prev = wrap.querySelector('.reviews__nav--prev'), next = wrap.querySelector('.reviews__nav--next');
-        function sync() { prev.hidden = track.scrollLeft < 8; next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8; }
-        function go(dir) { track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: 'smooth' }); }
-        prev.addEventListener('click', function () { go(-1); }); next.addEventListener('click', function () { go(1); });
-        track.addEventListener('scroll', sync, { passive: true }); window.addEventListener('resize', sync); sync();
-      })();
-    </script>
+    </section>
     <% } %>
 
-    <% if (home.gallery && home.gallery.length) { %>
-    <div style="margin-top:3.5rem;">
-      <h2 class="h2" style="font-size:1.6rem;">Photos</h2>
-      <div class="gallery-grid">
-        <% home.gallery.forEach(function(g, gi){ %>
-        <button type="button" class="gallery-item" data-full="<%= photoSrc(g) %>" aria-label="View photo <%= gi+1 %> of <%= home.gallery.length %>" style="background-image:url('<%= photoSrc(g) %>');"></button>
-        <% }) %>
+    <section class="home-sec" id="cqc" aria-labelledby="h-cqc">
+      <h2 id="h-cqc">CQC rating</h2>
+      <div class="cqc-box">
+        <div class="cqc-box__rating <%= cqcClass(home) %>">
+          <span class="cqc-box__label">Care Quality Commission</span>
+          <strong><%= cqcLabel(home) %></strong>
+          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Latest report: <%= d.cqcRatedOn %></span><% } %>
+        </div>
+        <div>
+          <p style="margin-top:0;">The Care Quality Commission is the independent regulator of health and social care in England. <% if (cqcLabel(home) === 'Not yet rated') { %><%= home.name %> is registered with the CQC and has not yet been given a rating.<% } else { %>Its inspectors rated <%= home.name %> <strong><%= cqcLabel(home) %></strong>.<% } %></p>
+          <a class="btn btn--ghost btn--sm" href="<%= cqcReportUrl(home) %>" target="_blank" rel="noopener">Read the full CQC report<span class="sr-only"> (opens in a new tab)</span></a>
+          <% if (d.cqcLocationId) { %>
+          <div class="cqc-widget"><script src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
+          <% } %>
+        </div>
       </div>
-    </div>
-    <div class="lightbox" id="lightbox" aria-hidden="true">
-      <button type="button" class="lightbox__close" aria-label="Close">&times;</button>
-      <button type="button" class="lightbox__nav lightbox__prev" aria-label="Previous photo">&#8249;</button>
-      <img class="lightbox__img" alt="<%= home.name %> photo" />
-      <button type="button" class="lightbox__nav lightbox__next" aria-label="Next photo">&#8250;</button>
-    </div>
-    <% } %>
+    </section>
 
+    <section class="home-sec" id="location" aria-labelledby="h-loc">
+      <h2 id="h-loc">Location</h2>
+      <div class="home-sec__two">
+        <div>
+          <p class="loc-addr"><strong><%= home.name %></strong><br /><%= homeAddress(home) %></p>
+          <% if (d.parking) { %><p><%= d.parking %></p><% } %>
+          <p class="loc-links">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=<%= encodeURIComponent(home.name + ', ' + homeAddress(home)) %>" target="_blank" rel="noopener">Get directions<span class="sr-only"> (opens Google Maps in a new tab)</span></a>
+            <a href="/care-homes#homes-map">See all our homes on a map</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-sec home-sec--visit" aria-labelledby="h-visit">
     <!-- BOOK A VISIT -->
-    <div class="home-section visit-section" id="visit">
+    <div class="visit-section" id="visit">
       <div class="visit-grid">
         <div>
-          <h2 class="h2">Book a visit</h2>
+          <h2 id="h-visit">Visit and contact</h2>
           <p class="lead" style="font-size:1.05rem;"><% if (slots.length) { %>Pick a time and it’s booked straight away.<% } else { %>Pick a day and we’ll call or email to confirm.<% } %> No obligation, and family are welcome.</p>
-          <div class="directions">
-            <h3>Finding us</h3>
-            <p style="margin:0 0 .4rem;"><%= home.name %>, <%= homeAddress(home) %></p>
-            <% if (d.parking) { %><p class="muted" style="margin:0 0 .6rem;"><%= d.parking %></p><% } %>
-            <a class="care-card__link" href="https://www.google.com/maps/dir/?api=1&destination=<%= encodeURIComponent(home.name + ', ' + homeAddress(home)) %>" target="_blank" rel="noopener">Get directions ↗</a>
-          </div>
         </div>
         <div class="apply-card book-card">
           <% if (booked) { %>
@@ -299,10 +343,11 @@
         </div>
       </div>
     </div>
+    </section>
 
     <% if (jobs && jobs.length) { %>
-    <div style="margin-top:3.5rem;">
-      <h2 class="h2" style="font-size:1.6rem;">Careers at <%= home.name %></h2>
+    <section class="home-sec" aria-labelledby="h-jobs">
+      <h2 id="h-jobs">Careers at <%= home.name %></h2>
       <div class="job-list" style="margin-top:1.2rem;">
         <% jobs.forEach(function(job){ %>
         <a class="job-card" href="/careers/<%= job.id %>">
@@ -314,9 +359,40 @@
         </a>
         <% }) %>
       </div>
-    </div>
+    </section>
     <% } %>
   </div>
-</section>
+</div>
+
+<script>
+  /* Section tabs: highlight the section on screen. Plain links underneath,
+     so they work without JavaScript, with the keyboard, and with Back. */
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.home-tabs a[data-tab]'));
+    var list = document.querySelector('.home-tabs__list');
+    if (!links.length) return;
+    var current = null;
+    function setOn(id) {
+      if (id === current) return; current = id;
+      links.forEach(function (a) {
+        var on = a.getAttribute('data-tab') === id;
+        if (on) { a.setAttribute('aria-current', 'true'); var lr = list.getBoundingClientRect(), ar = a.getBoundingClientRect(); if (ar.left < lr.left || ar.right > lr.right) list.scrollLeft = Math.max(0, list.scrollLeft + ar.left - lr.left - 16); }
+        else a.removeAttribute('aria-current');
+      });
+    }
+    var secs = links.map(function (a) { return document.getElementById(a.getAttribute('data-tab')); }).filter(Boolean);
+    var ticking = false;
+    function pick() {
+      ticking = false;
+      var y = 170, best = secs[0];
+      secs.forEach(function (s) { if (s.getBoundingClientRect().top - y <= 0) best = s; });
+      if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 4) best = secs[secs.length - 1];
+      setOn(best.id);
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(pick); } }, { passive: true });
+    function fromHash() { var id = location.hash.slice(1); if (links.some(function (a) { return a.getAttribute('data-tab') === id; })) setOn(id); }
+    window.addEventListener('hashchange', fromHash); if (location.hash) fromHash(); else pick();
+  })();
+</script>
 
 <%- include('partials/footer') %>

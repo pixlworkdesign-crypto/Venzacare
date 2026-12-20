@@ -248,6 +248,8 @@
             if (msg) { msg.textContent = 'We could not get your location. Please allow location access in your browser, or search by town or postcode instead.'; msg.hidden = false; }
           });
         });
+        // Arriving from "Use my location" on the homepage.
+        if (params.get('near') === 'me') locBtn.click();
       }
     }
   })();

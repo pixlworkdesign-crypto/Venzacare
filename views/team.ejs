@@ -5,7 +5,7 @@
    var ini = function (n) { return String(n).split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase(); };
    var tel = T.phone.replace(/\s/g, ''), base = '/care-homes/' + home.id;
    var grads = ['g2', 'g6', 'g8', 'g3', 'g4', 'g7', 'g5', 'g1'];
-   var revs = d.testimonials || [];
+   var revs = approvedTestimonials(home), rs = reviewSummary(home);
    var clock = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
    var quoteIc = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 6C4.9 7.2 3 9.7 3 13v5h7v-7H6.3c.2-1.8 1.3-3.3 2.9-4.1L7.2 6Zm10 0C14.9 7.2 13 9.7 13 13v5h7v-7h-3.7c.2-1.8 1.3-3.3 2.9-4.1L17.2 6Z"/></svg>';
    var faces = [M].concat(T.members).slice(0, 4); %>
@@ -139,9 +139,9 @@
 <section class="section" id="reviews" aria-labelledby="rv-team-title">
   <div class="container">
     <div class="rv-head">
-      <% if (d.reviewScore) { %><div class="rv-score" aria-hidden="true"><%= d.reviewScore %></div><% } %>
-      <div class="rv-head__txt"><span class="eyebrow">Families on our staff</span><h2 id="rv-team-title">What families say</h2><% if (d.reviewScore) { %><p>carehome.co.uk score <strong><%= d.reviewScore %> out of 10</strong><%= d.reviewCount ? ' · ' + d.reviewCount + ' reviews' : '' %></p><% } %></div>
-      <% if (d.carehomeUrl) { %><a class="rv-all" href="<%= d.carehomeUrl %>" target="_blank" rel="noopener">Read all<%= d.reviewCount ? ' ' + d.reviewCount : '' %> reviews ↗</a><% } %>
+      <% if (rs) { %><div class="rv-score" aria-hidden="true"><%= rs.score %></div><% } %>
+      <div class="rv-head__txt"><span class="eyebrow">Families on our staff</span><h2 id="rv-team-title">What families say</h2><% if (rs) { %><p><%= rs.source %> score <strong><%= rs.score %> out of <%= rs.max %></strong><%= rs.count ? ' · ' + rs.count + ' reviews' : '' %></p><% } %></div>
+      <% if (rs && rs.url) { %><a class="rv-all" href="<%= rs.url %>" target="_blank" rel="noopener">Read all<%= rs.count ? ' ' + rs.count : '' %> reviews on <%= rs.source %> ↗<span class="sr-only"> (opens in a new tab)</span></a><% } %>
     </div>
     <div class="rv-wrap">
       <button type="button" class="rv-btn rv-btn--prev" aria-label="Previous reviews" aria-controls="rv-team"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>

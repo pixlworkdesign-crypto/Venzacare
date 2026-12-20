@@ -19,6 +19,7 @@ const visits = require('../visits');
 const { DEFAULT_TEXT, textOf, faqsOf, whatToBringOf, SITE_IMAGES, FACILITY_GROUPS, careTypesOf, careTypeNames, specialistCareOf, facilitiesOf, facilityNames, homeFacilityNames } = require('../content');
 const auth = require('./auth');
 const analytics = require('../analytics');
+const referrals = require('../referrals');
 const access = require('./access');
 
 const { AREAS, PRESETS, PRESET_NAMES, MANAGER_PRESETS, LEVEL_WORDS, BUILTIN_OWNER, can, covers, isCustom, homesLabel } = access;
@@ -134,6 +135,8 @@ module.exports = function mountHub(app, deps) {
     if (can(me, 'enquiries', 'view')) {
       newEnquiries = (await enquiryList(me)).filter((e) => e.stage === 'New').length;
     }
+    let newReferrals = 0;
+    if (can(me, 'referrals', 'view')) newReferrals = (await referralList(me)).filter((r) => r.status === 'New').length;
     let newApplications = 0;
     if (can(me, 'applications', 'view')) {
       const ids = new Set((await db.jobs()).filter((j) => covers(me, j.homeId)).map((j) => j.id));
@@ -146,6 +149,7 @@ module.exports = function mountHub(app, deps) {
         noticeboard: posts.filter((p) => p.mustRead && !readSet.has(p.id)).length,
         enquiries: newEnquiries,
         recruitment: newApplications,
+        referrals: newReferrals,
       },
       homesLabel: (u) => homesLabel(u, res.locals.hubHomes),
       hubHomes: await db.allHomes(),
@@ -794,10 +798,16 @@ module.exports = function mountHub(app, deps) {
               quote: text(f[k], 600), by: text(f['tby_' + n], 80), name: text(f['tname_' + n], 40),
               stars: Math.max(0, Math.min(5, parseInt(f['tstars_' + n], 10) || 0)) || '',
               date: /^\d{4}-\d{2}$/.test(f['tdate_' + n]) ? f['tdate_' + n] : '',
+              approved: !!f['tappr_' + n],
             };
           }).filter((t) => t.quote).slice(0, 20),
         reviewScore: text(f.reviewScore, 6),
         reviewCount: text(f.reviewCount, 8),
+        reviewSource: text(f.reviewSource, 60),
+        reviewMax: /^\d{1,3}(\.\d)?$/.test(text(f.reviewMax, 5)) ? text(f.reviewMax, 5) : '',
+        reviewUrl: /^https:\/\/[^\s<>"]+$/.test(text(f.reviewUrl, 400)) ? text(f.reviewUrl, 400) : '',
+        reviewUpdated: /^\d{4}-\d{2}(-\d{2})?$/.test(f.reviewUpdated || '') ? f.reviewUpdated : '',
+        operatorSince: /^\d{4}-\d{2}$/.test(f.operatorSince || '') ? f.operatorSince : '',
         parking: text(f.parking, 400),
         facilities: f.facilitiesSection ? [].concat(f.facilities || []).filter((x) => facilityNames(res.locals.SITE).includes(x)) : home.details.facilities,
         visits: {
@@ -936,6 +946,54 @@ module.exports = function mountHub(app, deps) {
     }).filter((e) => covers(me, e.homeId));
   }
   const enqGroup = (e) => (e.stage === 'New' ? 'todo' : ['Moved in', 'Not going ahead'].includes(e.stage) ? 'done' : 'progress');
+
+  /* ---------- Professional referrals ----------
+     From the For professionals form. Someone sees a referral if they cover
+     the home it names, or a home in the region it names; referrals with
+     neither are for people who cover the whole company. */
+  async function referralList(me) {
+    const [list, homes] = await Promise.all([referrals.all(), db.allHomes()]);
+    return list.filter((r) => {
+      if (me.homes === 'all') return true;
+      if (r.home) return covers(me, r.home);
+      if (r.region) return homes.some((h) => h.region === r.region && covers(me, h.id));
+      return false;
+    });
+  }
+  const refGroup = (r) => (r.status === 'Completed' ? 'done' : r.status === 'New' ? 'new' : 'progress');
+
+  app.get('/admin/referrals', need('referrals', 'view'), wrap(async (req, res) => {
+    const tab = ['new', 'progress', 'done'].includes(req.query.tab) ? req.query.tab : 'new';
+    const all = await referralList(req.me);
+    const counts = { new: 0, progress: 0, done: 0 };
+    all.forEach((r) => counts[refGroup(r)]++);
+    res.render('hub/referrals', {
+      title: 'Professional referrals', tab, counts, one: null,
+      list: all.filter((r) => refGroup(r) === tab),
+      canEdit: can(req.me, 'referrals', 'edit'), STATUSES: referrals.STATUSES,
+      emailWarning: !referrals.recipient() ? 'REFERRAL_EMAIL isn’t set in the hosting settings, so nobody is emailed when a referral arrives. Referrals are still saved here.' : !mailer.configured() ? 'Email isn’t set up (RESEND_API_KEY and EMAIL_FROM), so nobody is emailed when a referral arrives. Referrals are still saved here.' : '',
+    });
+  }));
+
+  app.get('/admin/referrals/:id', need('referrals', 'view'), wrap(async (req, res) => {
+    const r = (await referralList(req.me)).find((x) => x.id === req.params.id);
+    if (!r) return back(res, '/admin/referrals', 'That referral isn’t there, or isn’t one you can see');
+    res.render('hub/referrals', {
+      title: 'Referral ' + r.ref, one: r, tab: refGroup(r), counts: null, list: [],
+      canEdit: can(req.me, 'referrals', 'edit'), STATUSES: referrals.STATUSES, emailWarning: '',
+    });
+  }));
+
+  app.post('/admin/referrals/:id/status', need('referrals', 'edit'), wrap(async (req, res) => {
+    const r = (await referralList(req.me)).find((x) => x.id === req.params.id);
+    if (!r) return res.redirect('/admin/referrals');
+    const status = referrals.STATUSES.includes(req.body.status) ? req.body.status : r.status;
+    const note = text(req.body.note, 1000);
+    const notes = (r.notes || []).concat(note || status !== r.status ? [{ at: new Date().toISOString(), by: req.me.name, status, text: note }] : []);
+    await db.records.put(referrals.COLLECTION, r.id, Object.assign({}, r, { status, notes, updatedAt: new Date().toISOString(), updatedBy: req.me.name }));
+    if (status !== r.status) await log(req.me, req.me.name + ' marked referral ' + r.ref + ' as “' + status + '”');
+    back(res, '/admin/referrals/' + r.id, status !== r.status ? r.ref + ': ' + status : 'Saved');
+  }));
 
   app.get('/admin/messages', (req, res) => res.redirect('/admin/enquiries'));
 
@@ -1718,6 +1776,7 @@ module.exports = function mountHub(app, deps) {
       jobApplications: found.applications.map((a) => Object.assign({}, a, { cvPath: undefined, cv: a.cvFilename ? a.cvFilename + ' (download separately from the staff hub)' : '' })),
       enquiriesAndVisits: found.messages,
       enquiryProgress: found.progress,
+      professionalReferrals: (found.referrals || []).map((r) => Object.assign({}, r, { fingerprint: undefined, ipKey: undefined })),
     }, null, 2));
   }));
 
@@ -1730,7 +1789,7 @@ module.exports = function mountHub(app, deps) {
     const removed = await db.deletePersonData(query);
     for (const key of removed.cvPaths) await storage.removeFile(key);
     for (const id of removed.claimIds) await visits.release(id);
-    await log(req.me, req.me.name + ' deleted the personal data held for ' + (query.email || query.phone) + ' — ' + removed.applications + ' application(s), ' + removed.messages + ' enquiry/visit record(s)');
+    await log(req.me, req.me.name + ' deleted the personal data held for ' + (query.email || query.phone) + ' — ' + removed.applications + ' application(s), ' + removed.messages + ' enquiry, visit or referral record(s)');
     back(res, '/admin/data', 'Deleted ' + (removed.applications + removed.messages) + ' record(s). Nothing about that person remains.');
   }));
 

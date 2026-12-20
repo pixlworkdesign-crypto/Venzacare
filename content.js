@@ -46,7 +46,7 @@ function photoAbs(p, base) {
    staff hub (Site images); the choice is kept in site settings as
    SITE.images[key], and a blank means the original picture bundled here. */
 const SITE_IMAGES = [
-  { key: 'hero', label: 'Homepage banner', where: 'The big picture at the top of the homepage. Also used when the site is shared on social media.', file: 'hero-home.jpg' },
+  { key: 'hero', label: 'Homepage banner', where: 'The photo beside “Which care fits?” on the homepage. Also used when the site is shared on social media.', file: 'hero-home.jpg' },
   { key: 'about', label: 'About us', where: 'Homepage, next to “Care that starts with getting to know you”.', file: 'about.webp' },
   { key: 'careResidential', label: 'Residential care', where: 'Our care page.', file: 'care-residential.webp' },
   { key: 'careNursing', label: 'Nursing care', where: 'Our care page.', file: 'care-nursing.webp' },
@@ -166,13 +166,37 @@ function homeFacilities(SITE, home) {
   return FACILITY_GROUPS.map((g) => ({ group: g.name, icon: g.icon, items: all.filter((f) => f.group === g.name && mine.includes(f.name)).map((f) => f.name) }))
     .filter((g) => g.items.length);
 }
+/* ---------- Reviews ----------
+   A home's review score from a review site, only when staff have entered a
+   real score and where it came from. Returns null otherwise, so nothing (not
+   even a zero) is shown. CQC ratings are kept entirely separate from this. */
+function reviewSummary(home) {
+  const d = (home && home.details) || {};
+  const score = parseFloat(String(d.reviewScore || '').replace(',', '.'));
+  if (!(score > 0)) return null;
+  const source = d.reviewSource || (d.carehomeUrl ? 'carehome.co.uk' : d.googleUrl ? 'Google' : '');
+  if (!source) return null;
+  const max = parseFloat(d.reviewMax) > 0 ? parseFloat(d.reviewMax) : (source === 'Google' ? 5 : 10);
+  if (score > max) return null;
+  const count = parseInt(String(d.reviewCount || '').replace(/[^\d]/g, ''), 10) || 0;
+  const url = d.reviewUrl || (source === 'carehome.co.uk' ? d.carehomeUrl : source === 'Google' ? d.googleUrl : '') || '';
+  return { score: String(Math.round(score * 10) / 10), max: String(max), count, source, url, updated: d.reviewUpdated || '' };
+}
+/* Family testimonials staff have approved for the website, leaving out any
+   dated before Venza Care ran the home (details.operatorSince, "YYYY-MM"). */
+function approvedTestimonials(home) {
+  const d = (home && home.details) || {};
+  const since = /^\d{4}-\d{2}/.test(d.operatorSince || '') ? d.operatorSince.slice(0, 7) : '';
+  return (d.testimonials || []).filter((t) => t && t.quote && t.approved !== false && !(since && t.date && t.date.slice(0, 7) < since));
+}
+
 /* ---------- Website text ----------
    Homepage wording, FAQs and the moving-in checklist, editable in the staff
    hub (Website text) and kept in site settings. Blank settings mean these
    defaults. */
 const DEFAULT_TEXT = {
-  heroTitle: 'Better Care. Better Living.',
-  heroLead: 'High-quality care that supports independence, comfort and wellbeing.',
+  heroTitle: 'Find a care home close to you',
+  heroLead: 'Search by town or postcode, or tell us what kind of care you’re looking for.',
   homesTitle: '', // blank: "Homes with their own character"
   homesLead: 'Every home offers residential, nursing and dementia care, so as needs change your loved one rarely has to move. CQC ratings are shown up front.',
   aboutTitle: 'Care that starts with getting to know you',
@@ -188,8 +212,9 @@ const DEFAULT_TEXT = {
 function textOf(SITE) {
   const T = Object.assign({}, DEFAULT_TEXT, (SITE && SITE.text) || {});
   // Saved before the new tagline: the old headline or a blank line means "use the default".
-  if (!T.heroTitle || T.heroTitle === 'The care home you’d choose for your own family') T.heroTitle = DEFAULT_TEXT.heroTitle;
-  if (!T.heroLead) T.heroLead = DEFAULT_TEXT.heroLead;
+  // Earlier default headlines (and a blank line) mean "use the current default".
+  if (!T.heroTitle || ['The care home you’d choose for your own family', 'Better Care. Better Living.'].includes(T.heroTitle)) T.heroTitle = DEFAULT_TEXT.heroTitle;
+  if (!T.heroLead || T.heroLead === 'High-quality care that supports independence, comfort and wellbeing.') T.heroLead = DEFAULT_TEXT.heroLead;
   return T;
 }
 function faqsOf(SITE) { return SITE && Array.isArray(SITE.faqs) ? SITE.faqs : GENERAL_FAQS; }
@@ -312,6 +337,7 @@ module.exports = {
   CQC_RATINGS, cqcLabel, cqcClass, cqcReportUrl, homeAddress,
   photoSrc, photoAbs, SITE_IMAGES, siteImage,
   DEFAULT_CARE_TYPES, DEFAULT_SPECIALIST_CARE, careTypesOf, careTypeNames, specialistCareOf, careImage,
+  reviewSummary, approvedTestimonials,
   FACILITY_GROUPS, facilitiesOf, facilityNames, homeFacilityNames, homeFacilities,
   GENERAL_FAQS, WHAT_TO_BRING, DEFAULT_TEXT, textOf, faqsOf, whatToBringOf,
   faqJsonLd, orgJsonLd, homeJsonLd, ldScript,

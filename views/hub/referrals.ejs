@@ -1,0 +1,90 @@
+<%- include('../partials/admin-header') %>
+<% function when(d) { return new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
+   var pill = { New: 'hub-pill--warn', 'In progress': 'hub-pill--info', Contacted: 'hub-pill--info', Completed: 'hub-pill--ok' }; %>
+
+<% if (!one) { %>
+<div class="hub-head"><div>
+  <h1 class="hub-h1">Professional referrals</h1>
+  <p class="muted" style="margin:.2rem 0 0;">From the For professionals page. They hold no names or NHS numbers; ask for those securely when you call back.</p>
+</div></div>
+<% if (emailWarning) { %><div class="alert alert--warn" role="status" style="margin-bottom:1rem;"><%= emailWarning %></div><% } %>
+
+<div class="hub-tabs" role="tablist">
+  <% [['new', 'New'], ['progress', 'In progress'], ['done', 'Completed']].forEach(function (t) { %>
+  <a role="tab" href="/admin/referrals?tab=<%= t[0] %>" class="<%= tab === t[0] ? 'is-on' : '' %>" aria-selected="<%= tab === t[0] %>"><%= t[1] %> <span class="hub-chip"><%= counts[t[0]] %></span></a>
+  <% }) %>
+</div>
+
+<div class="hub-card">
+<% if (!list.length) { %>
+  <div class="hub-empty"><p class="muted"><%= { new: 'No new referrals.', progress: 'No referrals in progress.', done: 'No completed referrals yet.' }[tab] %></p></div>
+<% } %>
+<% list.forEach(function (r) { %>
+  <article class="hub-enq">
+    <div class="hub-enq__main">
+      <div class="hub-enq__top">
+        <h3><a href="/admin/referrals/<%= r.id %>"><%= r.ref %></a> · <%= r.organisation %></h3>
+        <span class="hub-pill <%= pill[r.status] || 'hub-pill--plain' %>"><%= r.status %></span>
+        <% if (/^Urgent/.test(r.urgency)) { %><span class="hub-pill hub-pill--bad">Urgent</span><% } %>
+      </div>
+      <p><strong><%= r.urgency %></strong> · <%= r.homeName || r.region || 'Any home' %><% if ((r.care || []).length) { %> · <%= r.care.join(', ') %><% } %></p>
+      <p class="hint"><%= r.name %>, <%= r.jobTitle %> · received <%= when(r.createdAt) %></p>
+    </div>
+    <div class="hub-enq__act"><a class="btn btn--ghost btn--sm" href="/admin/referrals/<%= r.id %>">Open</a></div>
+  </article>
+<% }) %>
+</div>
+
+<% } else { var r = one; %>
+<p><a href="/admin/referrals?tab=<%= tab %>">← All referrals</a></p>
+<div class="hub-head"><div>
+  <h1 class="hub-h1">Referral <%= r.ref %></h1>
+  <p class="muted" style="margin:.2rem 0 0;">Received <%= when(r.createdAt) %><% if (r.updatedBy) { %> · last updated by <%= r.updatedBy %><% } %></p>
+</div>
+<span class="hub-pill <%= pill[r.status] || 'hub-pill--plain' %>" style="align-self:center;"><%= r.status %></span>
+</div>
+
+<div class="hub-card" style="padding:1.25rem 1.5rem;">
+  <h2 class="hub-h2" style="margin-top:0;">Referrer</h2>
+  <dl class="hub-dl">
+    <dt>Name</dt><dd><%= r.name %></dd>
+    <dt>Job title</dt><dd><%= r.jobTitle %></dd>
+    <dt>Organisation</dt><dd><%= r.organisation %></dd>
+    <dt>Email</dt><dd><a href="mailto:<%= r.email %>?subject=<%= encodeURIComponent('Your referral ' + r.ref) %>"><%= r.email %></a></dd>
+    <dt>Phone</dt><dd><a href="tel:<%= r.phone.replace(/[^\d+]/g, '') %>"><%= r.phone %></a></dd>
+    <dt>Prefers</dt><dd><%= r.contact %></dd>
+  </dl>
+  <h2 class="hub-h2">The referral</h2>
+  <dl class="hub-dl">
+    <dt>How soon</dt><dd><%= r.urgency %></dd>
+    <dt>Preferred home</dt><dd><%= r.homeName || 'Any home' %><%= r.region ? ' · region: ' + r.region : '' %></dd>
+    <% if (r.location) { %><dt>Where now</dt><dd><%= r.location %></dd><% } %>
+    <% if ((r.care || []).length) { %><dt>Type of care</dt><dd><%= r.care.join(', ') %></dd><% } %>
+    <% if ((r.needs || []).length) { %><dt>Specialist support</dt><dd><%= r.needs.join(', ') %></dd><% } %>
+    <% if (r.funding) { %><dt>Funding</dt><dd><%= r.funding %></dd><% } %>
+    <dt>Enquiry</dt><dd style="white-space:pre-line;"><%= r.enquiry %></dd>
+    <dt>Confirmed</dt><dd>Read the privacy notice; the person knows about the referral</dd>
+  </dl>
+
+  <% if ((r.notes || []).length) { %>
+  <h2 class="hub-h2">History</h2>
+  <ul class="hub-history">
+    <% r.notes.slice().reverse().forEach(function (n) { %><li><strong><%= n.status %></strong> · <%= n.by %>, <%= when(n.at) %><% if (n.text) { %><br /><%= n.text %><% } %></li><% }) %>
+  </ul>
+  <% } %>
+
+  <% if (canEdit) { %>
+  <h2 class="hub-h2">Update</h2>
+  <form action="/admin/referrals/<%= r.id %>/status" method="post" class="hub-ref-form">
+    <fieldset class="field"><legend>Status</legend>
+      <div class="hub-radio-row">
+        <% STATUSES.forEach(function (s) { %><label><input type="radio" name="status" value="<%= s %>" <%= r.status === s ? 'checked' : '' %> /> <%= s %></label><% }) %>
+      </div>
+    </fieldset>
+    <div class="field"><label for="ref-note">Note (optional)</label><textarea id="ref-note" name="note" rows="2" maxlength="1000" placeholder="e.g. Called back, assessment booked for Thursday"></textarea></div>
+    <button class="btn btn--primary btn--sm">Save</button>
+  </form>
+  <% } %>
+</div>
+<% } %>
+<%- include('../partials/admin-footer') %>

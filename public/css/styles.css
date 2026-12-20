@@ -1628,5 +1628,21 @@ a.hub-who:hover strong { text-decoration: underline; }
 .reviews__nav--prev { left: -14px; } .reviews__nav--next { right: -14px; }
 .reviews__nav:focus-visible { outline: 3px solid var(--green-500); }
 @media (max-width: 700px) { .reviews__track { grid-auto-columns: 82%; } .reviews__nav { display: none; } }
-.quote-row__meta { display: grid; grid-template-columns: 1fr 1.3fr 6.5rem 9rem; gap: 0.5rem; }
+.quote-row__meta { display: grid; grid-template-columns: 1fr 1.3fr 6.5rem 9rem auto; gap: 0.5rem; align-items: center; }
+.quote-row__meta .check-inline { display: flex; gap: 0.35rem; align-items: center; font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
 @media (max-width: 760px) { .quote-row__meta { grid-template-columns: 1fr 1fr; } }
+
+/* Staff hub: professional referrals */
+.hub-h2 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
+.hub-dl { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.45rem 1rem; margin: 0; }
+.hub-dl dt { color: var(--muted); font-weight: 600; }
+.hub-dl dd { margin: 0; }
+@media (max-width: 560px) { .hub-dl { grid-template-columns: 1fr; } .hub-dl dd { margin-bottom: 0.4rem; } }
+.hub-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.hub-history li { border-left: 3px solid var(--line); padding-left: 0.75rem; }
+.hub-radio-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.hub-radio-row label { display: inline-flex; gap: 0.4rem; align-items: center; font-weight: 500; }
+.hub-radio-row input { width: auto; }
+.hub-ref-form fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.hub-ref-form legend { font-weight: 600; margin-bottom: 0.4rem; }
+.alert--warn { background: #fff6e0; color: #6b4600; border: 1px solid #f0d9a0; }

@@ -25,7 +25,7 @@
 
     function openCall() {
       var tel = (numEl.getAttribute('href') || '').replace('tel:', '');
-      if (qrEl) qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=0&data=' + encodeURIComponent('tel:' + tel);
+      if (qrEl) qrEl.src = '/qr/tel.svg?n=' + encodeURIComponent(tel);
       callModal.classList.add('open');
       callModal.setAttribute('aria-hidden', 'false');
     }
@@ -65,6 +65,12 @@
     toggle.addEventListener('click', function () {
       var open = links.classList.toggle('open');
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Escape closes the menu and puts focus back on the button.
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && links.classList.contains('open')) {
+        links.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus();
+      }
     });
   }
 
@@ -224,4 +230,66 @@
     var btn = document.getElementById('bookBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Booking…'; }
   });
+})();
+
+/* ---------- Compare homes ----------
+   Up to three homes, remembered in this browser (if storage is allowed) and
+   shown in a small bar while you browse. The compare page's address holds the
+   same list, so it can be shared. */
+(function () {
+  'use strict';
+  var KEY = 'venzaCompare', MAX = 3;
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return x && x.id; }).slice(0, MAX) : []; } catch (e) { return []; } }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  var list = load();
+
+  // On the compare page the address wins: it's what's on screen.
+  var page = document.querySelector('[data-compare-page]');
+  if (page) {
+    if (/[?&]clear=1/.test(location.search)) { list = []; save(list); return; }
+    var onPage = page.getAttribute('data-compare-page');
+    if (!onPage && list.length && !/[?&]h=/.test(location.search)) { location.replace('/compare?h=' + list.map(function (x) { return encodeURIComponent(x.id); }).join(',')); return; }
+    var names = {};
+    document.querySelectorAll('.cmp-home a').forEach(function (a) { names[a.getAttribute('href').split('/').pop()] = a.textContent.trim(); });
+    list = onPage ? onPage.split(',').map(function (id) { return { id: id, name: names[id] || id }; }) : [];
+    save(list);
+    return;
+  }
+
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-compare]'));
+  if (!buttons.length) return;
+
+  var tray = document.createElement('div');
+  tray.className = 'compare-tray'; tray.setAttribute('role', 'region'); tray.setAttribute('aria-label', 'Homes to compare');
+  tray.innerHTML = '<div class="compare-tray__in"><p class="compare-tray__list"></p><div class="compare-tray__btns"><a class="btn btn--primary btn--sm compare-tray__go" href="/compare">Compare</a><button type="button" class="btn btn--ghost btn--sm compare-tray__clear">Clear</button></div></div><p class="sr-only" role="status" aria-live="polite"></p>';
+  document.body.appendChild(tray);
+  var live = tray.querySelector('[role="status"]');
+
+  function has(id) { return list.some(function (x) { return x.id === id; }); }
+  function render() {
+    buttons.forEach(function (b) {
+      var on = has(b.getAttribute('data-compare'));
+      b.hidden = false;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.firstChild.nodeValue = on ? 'Added to compare' : 'Compare';
+    });
+    tray.hidden = !list.length;
+    document.body.classList.toggle('has-compare-tray', !!list.length);
+    tray.querySelector('.compare-tray__list').textContent = list.length + ' of ' + MAX + ' chosen: ' + list.map(function (x) { return x.name; }).join(', ');
+    var go = tray.querySelector('.compare-tray__go');
+    go.href = '/compare?h=' + list.map(function (x) { return encodeURIComponent(x.id); }).join(',');
+    go.textContent = list.length > 1 ? 'Compare ' + list.length + ' homes' : 'Compare';
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var id = b.getAttribute('data-compare'), name = b.getAttribute('data-compare-name');
+      if (has(id)) { list = list.filter(function (x) { return x.id !== id; }); live.textContent = name + ' removed from compare.'; }
+      else if (list.length >= MAX) { live.textContent = 'You can compare up to ' + MAX + ' homes. Remove one first.'; tray.querySelector('.compare-tray__list').focus && tray.classList.add('is-full'); setTimeout(function () { tray.classList.remove('is-full'); }, 1500); return; }
+      else { list.push({ id: id, name: name }); live.textContent = name + ' added to compare. ' + list.length + ' of ' + MAX + ' chosen.'; }
+      save(list); render();
+    });
+  });
+  tray.querySelector('.compare-tray__clear').addEventListener('click', function () { list = []; save(list); render(); live.textContent = 'Compare list cleared.'; });
+  render();
 })();

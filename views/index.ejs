@@ -1,103 +1,194 @@
 <%- include('partials/header') %>
+<% var T = textOf(SITE);
+   var offeredCare = careTypesOf(SITE).filter(function (c) { return homeCareTypes.indexOf(c.name) > -1; });
+   var anyMore = filterSpecialist.length || filterFacilities.length; %>
 
-<!-- HERO -->
-<section class="hero has-photo" style="background-image: linear-gradient(100deg, rgba(13,79,92,0.88) 0%, rgba(13,79,92,0.6) 46%, rgba(17,93,108,0.32) 100%), url('<%= siteImage(SITE, 'hero') %>'); background-size: cover; background-position: center;">
-  <div class="hero__inner">
-    <span class="eyebrow hero__eyebrow">Residential · Nursing · Dementia · End-of-life care</span>
-    <% var T = textOf(SITE); %><h1><%= T.heroTitle %></h1>
-    <p class="hero__lead"><% if (T.heroLead) { %><%= T.heroLead %><% } else { %>Warm, welcoming care homes<%= areaText ? ' across ' + areaText : '' %>, where every day is built around the person — not the routine.<% } %></p>
-    <div class="hero__cta">
-      <a href="/care-homes" class="btn btn--gold">Find a care home</a>
-      <a href="/careers" class="btn btn--outline-light">Explore careers</a>
+<!-- HERO: search first. Text and search on the left, drawing on the right. -->
+<section class="home-hero2" aria-labelledby="heroTitle">
+  <div class="container home-hero2__grid">
+    <div class="home-hero2__text">
+      <h1 id="heroTitle"><%= T.heroTitle %></h1>
+      <p class="home-hero2__lead"><%= T.heroLead %></p>
+
+      <form class="home-search" action="/care-homes" method="get" role="search" aria-label="Find a care home">
+        <div class="home-search__row">
+          <div class="field home-search__q">
+            <label for="f-q">Town or postcode</label>
+            <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" autocomplete="postal-code" />
+          </div>
+          <button type="submit" class="btn btn--primary home-search__go">Search</button>
+        </div>
+        <div class="home-search__row home-search__row--two">
+          <div class="field">
+            <label for="f-care">Type of care</label>
+            <select id="f-care" name="careType">
+              <option value="">Any type of care</option>
+              <% homeCareTypes.forEach(function(c){ %><option value="<%= c %>"><%= c %></option><% }) %>
+            </select>
+          </div>
+          <% if (homeRegions.length > 1) { %>
+          <div class="field">
+            <label for="f-region">Region</label>
+            <select id="f-region" name="region">
+              <option value="">All regions</option>
+              <% homeRegions.forEach(function(r){ %><option value="<%= r %>"><%= r %></option><% }) %>
+            </select>
+          </div>
+          <% } %>
+        </div>
+        <% if (anyMore) { %>
+        <details class="home-search__more">
+          <summary>Specialist care and facilities</summary>
+          <% if (filterSpecialist.length) { %>
+          <fieldset><legend>Specialist care</legend>
+            <div class="finder-more__grid"><% filterSpecialist.forEach(function (n) { %><label><input type="checkbox" name="need" value="<%= n %>" /> <%= n %></label><% }) %></div>
+          </fieldset>
+          <% } %>
+          <% filterFacilities.forEach(function (g) { %>
+          <fieldset><legend><%= g.group %></legend>
+            <div class="finder-more__grid"><% g.items.forEach(function (n) { %><label><input type="checkbox" name="need" value="<%= n %>" /> <%= n %></label><% }) %></div>
+          </fieldset>
+          <% }) %>
+        </details>
+        <% } %>
+        <p class="home-search__links">
+          <a href="/care-homes?near=me">Use my location</a>
+          <a href="/care-homes#homes-map">See all homes on a map</a>
+          <% if (offeredCare.length) { %><a href="#which-care">Unsure which type of care you need?</a><% } %>
+        </p>
+      </form>
+    </div>
+    <div class="home-hero2__art">
+      <img src="/images/illustrations/street.svg" alt="" width="720" height="430" />
     </div>
   </div>
 </section>
 
-<!-- Care-home finder (overlapping card) -->
-<div class="finder-band">
-  <div class="container">
-    <div class="finder">
-      <h3>Find your nearest Venza Care home</h3>
-      <form action="/care-homes" method="get">
-        <div class="field">
-          <label for="f-q">Town or postcode</label>
-          <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" />
+<!-- Plain facts, no claims we can't back up -->
+<div class="trust-line">
+  <div class="container trust-line__in">
+    <span><strong>Regulated by the Care Quality Commission</strong> — every home’s latest rating is on its page</span>
+    <span>Residential, nursing, dementia, respite and end-of-life care</span>
+    <span>Families welcome to visit<% if (SITE.phone) { %> — call <a href="tel:<%= SITE.phone.replace(/[^\d+]/g, '') %>"><%= SITE.phone %></a><% } %></span>
+  </div>
+</div>
+
+<% if (offeredCare.length) { %>
+<!-- WHICH CARE FITS? -->
+<section class="section which-care" id="which-care" aria-labelledby="whichTitle">
+  <div class="container which-care__grid">
+    <div>
+      <h2 id="whichTitle">Which care fits?</h2>
+      <p class="lead">Care needs differ, and they can change over time. Here is what each kind of care we offer means, in plain words.</p>
+      <div class="accordion" data-accordion>
+        <% offeredCare.forEach(function (c, i) { var slug = c.name.toLowerCase().replace(/[^a-z]+/g, '-'); %>
+        <div class="accordion__item">
+          <h3 class="accordion__h">
+            <button type="button" class="accordion__btn" id="acc-btn-<%= i %>" aria-expanded="<%= i === 0 ? 'true' : 'false' %>" aria-controls="acc-panel-<%= i %>">
+              <span><%= c.name %></span><span class="accordion__icon" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="accordion__panel" id="acc-panel-<%= i %>" role="region" aria-labelledby="acc-btn-<%= i %>"<%= i === 0 ? '' : ' hidden' %>>
+            <% if (c.description) { %><p><%= c.description %></p><% } %>
+            <p class="accordion__links">
+              <a href="/our-care#<%= slug %>">More about <%= c.name.toLowerCase() %></a>
+              <a href="/care-homes?careType=<%= encodeURIComponent(c.name) %>">Find homes offering <%= c.name.toLowerCase() %></a>
+            </p>
+          </div>
         </div>
-        <div class="field">
-          <label for="f-region">Region</label>
-          <select id="f-region" name="region">
-            <option value="">All regions</option>
-            <% homeRegions.forEach(function(r){ %><option value="<%= r %>"><%= r %></option><% }) %>
-          </select>
-        </div>
-        <div class="field">
-          <label for="f-care">Type of care</label>
-          <select id="f-care" name="careType">
-            <option value="">Any care</option>
-            <% homeCareTypes.forEach(function(c){ %><option value="<%= c %>"><%= c %></option><% }) %>
-          </select>
-        </div>
-        <button type="submit" class="btn btn--primary">Search</button>
-      </form>
+        <% }) %>
+      </div>
+    </div>
+    <div class="which-care__photo">
+      <img src="<%= siteImage(SITE, 'hero') %>" alt="A carer and a resident sharing a conversation" loading="lazy" />
     </div>
   </div>
-</div>
-
-<!-- TRUST BAR -->
-<div class="trustbar">
-  <div class="trustbar__inner">
-    <span class="trustbar__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z"/></svg> <strong>CQC&nbsp;regulated</strong></span>
-    <span class="trustbar__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-4.5-8-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-8 11-8 11Z"/></svg> <strong>Nursing &amp; dementia care</strong></span>
-    <span class="trustbar__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Family always welcome</span>
-  </div>
-</div>
-
+</section>
+<% } %>
 
 <!-- OUR HOMES -->
-<section class="section">
+<section class="section section--alt" aria-labelledby="homesTitle">
   <div class="container">
-    <div class="section-head center">
-      <span class="eyebrow">Our homes</span>
-      <h2 class="h2"><%= T.homesTitle || 'Homes with their own character' %></h2>
-      <% if (T.homesLead) { %><p class="lead" style="margin-inline:auto;"><%= T.homesLead %></p><% } %>
+    <div class="section-head section-head--row">
+      <div>
+        <h2 class="h2" id="homesTitle"><%= T.homesTitle || 'Our care homes' %></h2>
+        <% if (T.homesLead) { %><p class="lead"><%= T.homesLead %></p><% } %>
+      </div>
+      <p class="section-head__links">
+        <a class="btn btn--ghost" href="/care-homes">Search and map</a>
+        <% if (homes.length > 1) { %><a class="btn btn--ghost" href="/compare">Compare homes</a><% } %>
+      </p>
     </div>
     <div class="homes-grid">
       <% homes.forEach(function(h){ %><%- include('partials/home-card', { h: h }) %><% }) %>
     </div>
-    <p style="text-align:center;margin-top:2rem;"><a href="/care-homes" class="btn btn--ghost">Search by postcode &amp; see the map</a></p>
   </div>
 </section>
 
-
+<!-- CQC, CONTACT AND CAREERS -->
+<section class="section" aria-label="More from Venza Care">
+  <div class="container info-cols">
+    <div class="info-col">
+      <h2 class="h3">CQC ratings</h2>
+      <p>The Care Quality Commission inspects every care home in England. We show each home’s current rating, with a link to the full report.</p>
+      <a href="/cqc-ratings">See our CQC ratings</a>
+    </div>
+    <div class="info-col">
+      <h2 class="h3">Talk to us</h2>
+      <p>Questions about care, funding or a visit? Our team will help you work out what’s right, with no obligation.</p>
+      <a href="/contact">Contact us</a><% if (SITE.phone) { %> or call <a href="tel:<%= SITE.phone.replace(/[^\d+]/g, '') %>"><%= SITE.phone %></a><% } %>
+    </div>
+    <div class="info-col">
+      <h2 class="h3">Work with us</h2>
+      <p><% if (openCount) { %>We have <%= openCount %> open role<%= openCount === 1 ? '' : 's' %> across our homes right now.<% } else { %>We’re always glad to hear from caring people, even when no roles are open.<% } %></p>
+      <a href="/careers"><%= openCount ? 'See current jobs' : 'Careers at Venza Care' %></a>
+    </div>
+  </div>
+</section>
 
 <!-- GUIDES -->
-<section class="section section--alt">
+<section class="section section--alt" aria-labelledby="guidesTitle">
   <div class="container">
-    <div class="section-head center">
-      <span class="eyebrow">Help &amp; advice</span>
-      <h2 class="h2">Free guides for families</h2>
-      <p class="lead" style="margin-inline:auto;">Choosing care can feel overwhelming. Our friendly guides break it all down — at no cost and no obligation.</p>
+    <div class="section-head">
+      <h2 class="h2" id="guidesTitle">Free guides for families</h2>
+      <p class="lead">Choosing care can feel overwhelming. These short guides explain the steps, free and with no obligation.</p>
     </div>
-    <div class="guides">
+    <ul class="guide-list">
       <% var guides=[
         {t:'A guide to choosing a care home',d:'What to look for, questions to ask and how to know it feels right.',pdf:'/guides/choosing-a-care-home.pdf'},
         {t:'Living well with dementia',d:'Practical advice and reassurance for families and carers.',pdf:'/guides/living-well-with-dementia.pdf'},
         {t:'Making the move easier',d:'How to help a loved one settle in and feel at home quickly.',pdf:'/guides/making-the-move-easier.pdf'}
       ]; guides.forEach(function(g){ %>
-      <div class="guide-card">
-        <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13ZM4 19.5A2.5 2.5 0 0 0 6.5 22H20"/></svg></div>
-        <h4><%- g.t %></h4>
-        <p><%- g.d %></p>
-        <a href="<%= g.pdf %>" class="care-card__link" download target="_blank" rel="noopener">Download free
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
-        </a>
-      </div>
+      <li class="guide-row">
+        <h3><%= g.t %></h3>
+        <p><%= g.d %></p>
+        <a href="<%= g.pdf %>" download>Download the guide (PDF)<span class="sr-only">: <%= g.t %></span></a>
+      </li>
       <% }) %>
-    </div>
-    <p style="text-align:center;margin-top:2rem;"><a href="/help-and-advice" class="btn btn--ghost">More help &amp; advice</a></p>
+    </ul>
+    <p style="margin-top:1.5rem;"><a href="/help-and-advice">More help and advice</a></p>
   </div>
 </section>
 
-
+<script>
+  /* "Which care fits?" accordion: one button per item, plus/minus icon,
+     arrow keys move between items. Without JavaScript every panel shows. */
+  (function () {
+    var root = document.querySelector('[data-accordion]'); if (!root) return;
+    var btns = Array.prototype.slice.call(root.querySelectorAll('.accordion__btn'));
+    btns.forEach(function (b, i) {
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('aria-expanded') === 'true';
+        b.setAttribute('aria-expanded', open ? 'false' : 'true');
+        document.getElementById(b.getAttribute('aria-controls')).hidden = open;
+      });
+      b.addEventListener('keydown', function (e) {
+        var n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+        if (n == null) return; e.preventDefault(); btns[(n + btns.length) % btns.length].focus();
+      });
+    });
+  })();
+</script>
+<noscript><style>.accordion__panel[hidden] { display: block !important; }</style></noscript>
 
 <%- include('partials/footer') %>

@@ -19,6 +19,7 @@
       { href: '/admin', key: 'overview', label: 'Overview', show: true, icon: 'M3 12 12 4l9 8M5 10v10h14V10' },
       { href: '/admin/homes', key: 'homes', label: 'Homes', show: hubCan('homes') || hubCan('availability'), icon: 'M3 21h18M5 21V8l7-5 7 5v13M10 21v-6h4v6' },
       { href: '/admin/enquiries', key: 'enquiries', label: 'Enquiries', show: hubCan('enquiries'), count: navCounts.enquiries, icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
+      { href: '/admin/referrals', key: 'referrals', label: 'Referrals', show: hubCan('referrals'), count: navCounts.referrals, icon: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 13h6M9 17h4' },
       { href: '/admin/recruitment', key: 'recruitment', label: 'Recruitment', show: hubCan('jobs') || hubCan('applications'), count: navCounts.recruitment, also: ['/admin/jobs', '/admin/applications'], icon: 'M3 7h18v13H3zM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2' }
     ]},
     { label: 'Staff hub', items: [
@@ -47,7 +48,7 @@
   <a class="skip-link" href="#hub-main">Skip to main content</a>
   <div class="hub-top">
     <a href="/admin" class="hub-top__brand"><img src="/images/logo-white.png" alt="Venza Care" /><span>Staff hub</span></a>
-    <button type="button" class="hub-menu" aria-controls="hubNav" aria-expanded="false">Menu<% var navTotal = navCounts.noticeboard + navCounts.enquiries + navCounts.recruitment; if (navTotal) { %> <span class="hub-count"><%= navTotal %></span><% } %></button>
+    <button type="button" class="hub-menu" aria-controls="hubNav" aria-expanded="false">Menu<% var navTotal = navCounts.noticeboard + navCounts.enquiries + navCounts.recruitment + (navCounts.referrals || 0); if (navTotal) { %> <span class="hub-count"><%= navTotal %></span><% } %></button>
   </div>
   <div class="hub">
     <aside class="hub-nav" id="hubNav" aria-label="Staff hub">

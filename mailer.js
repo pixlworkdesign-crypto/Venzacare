@@ -9,6 +9,8 @@
 
 const API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const FROM = (process.env.EMAIL_FROM || '').trim();
+// Only for testing against a sandbox / mock mail API; leave unset in production.
+const API = ((process.env.RESEND_API_BASE || '').trim() || 'https://api.resend.com').replace(/\/$/, '');
 
 function configured() {
   return !!(API_KEY && FROM);
@@ -36,7 +38,7 @@ async function send({ to, subject, heading, lines, button, link, replyTo }) {
   if (!configured() || !to) return false;
   const body = render({ heading: heading || subject, lines, button, link });
   try {
-    const r = await fetch('https://api.resend.com/emails', {
+    const r = await fetch(API + '/emails', {
       method: 'POST',
       headers: { authorization: 'Bearer ' + API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify(Object.assign(
@@ -63,7 +65,7 @@ async function sendMany(recipients, message) {
       from: FROM, to: [to], subject: message.subject, html: body.html, text: body.text,
     }));
     try {
-      const r = await fetch('https://api.resend.com/emails/batch', {
+      const r = await fetch(API + '/emails/batch', {
         method: 'POST',
         headers: { authorization: 'Bearer ' + API_KEY, 'content-type': 'application/json' },
         body: JSON.stringify(batch),
