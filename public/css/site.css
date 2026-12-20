@@ -567,3 +567,4 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 /* Wide tables scroll inside themselves on small screens */
 @media (max-width: 600px) { .page .table-scroll { overflow-x: auto; } }
 .page .job-detail > * { min-width: 0; }
+.page main .home-tabs__list a { text-decoration: none; }
