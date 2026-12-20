@@ -160,7 +160,7 @@ body.page {
 .page .nav__phone:hover { color: var(--c-action); }
 .page .nav-toggle span { background: var(--c-primary); }
 @media (max-width: 1180px) {
-  .page .nav__phone small { display: none; }
+  .page .nav__phone small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 1080px) {
   .page .nav__inner { height: 68px; }
@@ -178,8 +178,8 @@ body.page {
   .page .nav__links a.is-active:not(.btn) { color: var(--c-action); font-weight: 600; }
 }
 @media (max-width: 420px) {
-  .page .nav__phone .nav__phone-num { display: none; }
-  .page .nav__phone::after { content: 'Call'; }
+  .page .nav__phone .nav__phone-num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .page .nav__phone::after { content: 'Call'; content: 'Call' / ''; }
 }
 
 /* ---------- Interior page banner: text left, illustration right ---------- */
@@ -440,7 +440,7 @@ body.page {
 .page .cmp-status:empty { display: none; }
 .page .cmp-empty, .page .cmp-hint { border: 1px solid var(--c-divider); background: #fff; padding: 1.25rem 1.5rem; border-radius: var(--radius); }
 .page .cmp-hint { padding: 0.75rem 1rem; margin-bottom: 1rem; color: var(--c-text2); }
-.page .cmp-wrap { background: #fff; border: 1px solid var(--c-divider); border-radius: var(--radius); box-shadow: none; overflow: auto; max-height: 80vh; }
+.page .cmp-wrap { position: relative; background: #fff; border: 1px solid var(--c-divider); border-radius: var(--radius); box-shadow: none; overflow: auto; max-height: 80vh; }
 .page .cmp { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 0; table-layout: fixed; }
 .page .cmp--n1 { min-width: 30rem; } .page .cmp--n2 { min-width: 38rem; } .page .cmp--n3 { min-width: 50rem; }
 .page .cmp th, .page .cmp td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--c-mint); vertical-align: top; font-size: 0.97rem; background: #fff; }
@@ -561,3 +561,9 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page .reviews__nav { border-radius: 3px; box-shadow: none; border: 1px solid var(--c-divider); }
 .page .cqc-box { border-radius: var(--radius); }
 .page .visit-section { padding-top: 0; }
+
+/* Links inside running text are underlined, not told apart by colour alone */
+.page main a:not([class]) { text-decoration: underline; text-underline-offset: 0.15em; }
+/* Wide tables scroll inside themselves on small screens */
+@media (max-width: 600px) { .page .table-scroll { overflow-x: auto; } }
+.page .job-detail > * { min-width: 0; }
