@@ -54,32 +54,4 @@
   </div>
 </section>
 
-<!-- TEAM + CQC -->
-<section class="section">
-  <div class="container">
-    <div class="care-grid">
-      <% if (hasTeam) { %>
-      <a href="/our-team" class="care-card"><div class="care-card__body">
-        <h3>Meet our team</h3>
-        <span class="care-card__link">Our team →</span>
-      </div></a>
-      <% } %>
-      <a href="/our-care" class="care-card"><div class="care-card__body">
-        <h3>Our care</h3>
-        <span class="care-card__link">Our approach to care →</span>
-      </div></a>
-      <a href="/cqc-ratings" class="care-card"><div class="care-card__body">
-        <h3>CQC ratings</h3>
-        <span class="care-card__link">See our ratings →</span>
-      </div></a>
-      <% if (!hasTeam) { %>
-      <a href="/care-homes" class="care-card"><div class="care-card__body">
-        <h3>Our homes</h3>
-        <span class="care-card__link">Find a care home →</span>
-      </div></a>
-      <% } %>
-    </div>
-  </div>
-</section>
-
 <%- include('partials/footer') %>
