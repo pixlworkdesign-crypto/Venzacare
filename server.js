@@ -149,8 +149,18 @@ function siteUrlProblem() {
 
 function siteUrl(req) {
   if (configuredSiteUrl() && !siteUrlProblem()) return configuredSiteUrl();
-  const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0];
-  return proto + '://' + req.get('host');
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.get('host') || '');
+  return (proto === 'http' ? 'http' : 'https') + '://' + (/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host) ? host : 'localhost');
+}
+/* The address to put in emailed sign-in links. Without SITE_URL, the request's
+   own host is only trusted where the hosting checks it (Vercel, or a local
+   copy); elsewhere a forged Host header could point the link at another site,
+   so null is returned and the link isn't emailed. */
+function trustedSiteUrl(req) {
+  if (configuredSiteUrl() && !siteUrlProblem()) return configuredSiteUrl();
+  if (process.env.VERCEL || !IS_PROD) return siteUrl(req);
+  return null;
 }
 
 // Tell the enquiries inbox about a new submission (only if email is set up).
@@ -568,7 +578,7 @@ app.post('/care-homes/:id/visit', wrap(async (req, res) => {
       (f.careType ? ` Care needed: ${f.careType}.` : '') +
       (f.notes ? ` Notes: ${String(f.notes).slice(0, 2000)}` : ''),
   });
-  alert(req, res, 'Visit request — ' + home.name, [['Name', name], ['Phone', phone], ['Email', email], ['Preferred', when], ['Care needed', f.careType], ['Notes', f.notes]], email);
+  alert(req, res, 'Visit request — ' + home.name, [['Name', name], ['Phone', phone], ['Email', email], ['Preferred', when], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email);
   res.redirect(303, '/care-homes/' + home.id + '?sent=visit#visit');
 }));
 
@@ -632,7 +642,7 @@ app.post('/care-homes/:id/book', wrap(async (req, res) => {
       ...(meetText ? { link: { text: meetText, label: 'About ' + mgr.split(/\s+/)[0], url: res.locals.baseUrl + '/care-homes/' + home.id + '#manager' } } : {}),
     }).catch(() => {});
   }
-  alert(req, res, 'Visit booked online — ' + home.name + ', ' + when, [['Name', name], ['Phone', phone], ['Email', email], ['Care needed', f.careType], ['Notes', f.notes]], email, '/admin/enquiries?tab=progress');
+  alert(req, res, 'Visit booked online — ' + home.name + ', ' + when, [['Name', name], ['Phone', phone], ['Email', email], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email, '/admin/enquiries?tab=progress');
   if (mailer.configured()) {
     const hubAuth = require('./hub/auth'), access = require('./hub/access');
     const staff = (await hubAuth.allUsers()).filter((u) => u.status === 'active' && u.email && access.can(u, 'enquiries', 'view') && access.covers(u, home.id));
@@ -862,7 +872,7 @@ app.post('/contact', wrap(async (req, res) => {
   // Only a real home's name is kept, so the enquiry reaches that home's staff.
   const home = (await db.homes()).find((h) => h.name === f.home);
   await db.addMessage({ name: f.name, email: f.email, phone: f.phone, subject, message: f.message, home: home ? home.name : '' });
-  alert(req, res, 'New enquiry: ' + subject + (home ? ' — ' + home.name : ''), [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Home', home ? home.name : 'Not chosen'], ['Message', f.message]], f.email);
+  alert(req, res, 'New enquiry: ' + subject + (home ? ' — ' + home.name : ''), [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Home', home ? home.name : 'Not chosen'], ['Message', 'Written in the form — read it in the staff hub']], f.email);
   res.redirect(303, '/contact?sent=message#message-sent');
 }));
 
@@ -1042,7 +1052,7 @@ app.get('/api/health', wrap(async (req, res) => {
 const LEGAL_UPDATED = '5 October 2026'; // change when the privacy, cookie or accessibility wording changes
 const RETENTION_DAYS = process.env.RETENTION_DAYS === undefined ? 365 : parseInt(process.env.RETENTION_DAYS, 10) || 0;
 app.get('/privacy', (req, res) => {
-  res.render('privacy', { title: 'Privacy policy', updated: LEGAL_UPDATED, retentionDays: RETENTION_DAYS });
+  res.render('privacy', { title: 'Privacy policy', updated: LEGAL_UPDATED, retentionDays: RETENTION_DAYS, enquiryDays: parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) > 0 ? parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) : 0 });
 });
 app.get('/cookies', (req, res) => {
   res.render('cookies', { title: 'Cookie policy', updated: LEGAL_UPDATED });
@@ -1191,6 +1201,9 @@ app.post('/api/chat', async (req, res) => {
 mountHub(app, {
   wrap,
   siteUrl,
+  overLimit,
+  ipKey: formguard.ipKey,
+  trustedSiteUrl,
   isOneOffVercelHost,
   sameText,
   config: { ADMIN_USER, ADMIN_PASS, SESSION_SECRET, IS_PROD, SEALED: HUB_SEALED, sealedHint: adminSetupHint },

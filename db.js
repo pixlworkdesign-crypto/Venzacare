@@ -1013,6 +1013,21 @@ async function deletePersonData(query) {
 
 async function expireApplications(days) { return backend.expireApplications(days); }
 
+// Enquiries, callbacks, visit requests and referrals older than `days`, with
+// their progress notes. Returns the visit claims to release.
+async function expireMessages(days) {
+  if (!(days > 0)) return { count: 0, claimIds: [] };
+  const cutoff = Date.now() - days * 86400000;
+  const old = (await backend.allMessages()).filter((m) => new Date(m.createdAt).getTime() < cutoff).map((m) => m.id);
+  const ids = new Set(old);
+  const progress = (await backend.recList('enquiry_progress')).filter((r) => ids.has(r.id));
+  if (old.length) await backend.deleteMessagesById(old);
+  for (const p of progress) await backend.recDelete('enquiry_progress', p.id);
+  const refs = (await backend.recList('referrals')).filter((r) => new Date(r.createdAt).getTime() < cutoff);
+  for (const r of refs) await backend.recDelete('referrals', r.id);
+  return { count: old.length + refs.length, claimIds: progress.map((p) => p.claimId).filter(Boolean) };
+}
+
 /* ---------- Messages / enquiries ---------- */
 // Plain text from anything: a list keeps its first entry.
 function str(v) { if (Array.isArray(v)) v = v[0]; return v == null || typeof v === 'object' ? '' : String(v); }
@@ -1095,7 +1110,7 @@ module.exports = {
   records, uid, messageById, teamMembers,
   jobs, openJobs, job, jobsForHome, jobLocations, createJob, updateJob, toggleJob, deleteJob,
   applications, applicationCounts, addApplication, updateApplication, APPLICATION_STATUSES,
-  findPersonData, deletePersonData, expireApplications,
+  findPersonData, deletePersonData, expireApplications, expireMessages,
   messages, addMessage,
   stats,
   close: () => backend.close(),

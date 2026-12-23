@@ -40,7 +40,7 @@
             <select id="home" name="home"><option value="">Any / not sure</option><% homes.forEach(function (h) { %><option <%= form.home === h.name ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
           </div>
           <% } %>
-          <div class="field"><label for="message">Message *</label><textarea id="message" name="message" required maxlength="4000"<%- errorFields.indexOf('a message') > -1 ? ' aria-invalid="true"' : '' %> placeholder="Tell us a little about who the care is for and what you’d like to know."><%= form.message||'' %></textarea></div>
+          <div class="field"><label for="message">Message *</label><textarea id="message" name="message" required maxlength="4000" aria-describedby="message-hint"<%- errorFields.indexOf('a message') > -1 ? ' aria-invalid="true"' : '' %> placeholder="Tell us a little about who the care is for and what you’d like to know."><%= form.message||'' %></textarea><p class="hint" id="message-hint" style="margin:.3rem 0 0;">Please don’t include medical details or NHS numbers — we’ll ask for what we need.</p></div>
           <div class="contact-form__foot">
             <button type="submit" class="btn btn--primary">Send message</button>
             <span class="contact-form__note">

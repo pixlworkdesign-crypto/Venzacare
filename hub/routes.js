@@ -310,8 +310,9 @@ module.exports = function mountHub(app, deps) {
     user[kind + 'Links'] = liveLinks(user, kind).concat(link).slice(-5); // keep the latest five
     delete user[kind + 'TokenHash']; delete user[kind + 'Expires'];
     await auth.saveUser(user);
-    const url = siteUrl(req) + '/admin/' + kind + '/' + token;
-    const emailed = await mailer.send({
+    const trusted = deps.trustedSiteUrl(req);
+    const url = (trusted || siteUrl(req)) + '/admin/' + kind + '/' + token;
+    const emailed = trusted && await mailer.send({
       to: user.email,
       subject: kind === 'invite' ? 'You’re invited to the Venza Care staff hub' : 'Reset your Venza Care staff hub password',
       heading: kind === 'invite' ? 'Welcome to the Venza Care staff hub' : 'Reset your password',
@@ -320,7 +321,7 @@ module.exports = function mountHub(app, deps) {
         : ['Hi ' + user.name.split(' ')[0] + ',', 'Use the button below to choose a new password. The link works for 24 hours. If you didn’t ask for this, you can ignore this email.'],
       button: { label: kind === 'invite' ? 'Set my password' : 'Choose a new password', url },
     });
-    return { url, emailed };
+    return { url, emailed: !!emailed };
   }
 
   async function alreadySignedIn(req) {
@@ -340,7 +341,7 @@ module.exports = function mountHub(app, deps) {
       if (!user && await alreadySignedIn(req)) return res.redirect('/admin?done=' + encodeURIComponent('Your password is set and you’re signed in.'));
       if (!user) return res.render('hub/set-password', { title: 'Set your password', kind, user: null, error: 'This link has expired or has already been used. Ask your manager to send a new one.' });
       const pw = String(req.body.password || '');
-      const problem = auth.passwordProblem(pw) || (pw !== String(req.body.confirm || '') ? 'The two passwords don’t match.' : null);
+      const problem = auth.passwordProblem(pw, user) || (pw !== String(req.body.confirm || '') ? 'The two passwords don’t match.' : null);
       if (problem) return res.render('hub/set-password', { title: 'Set your password', kind, user, error: problem });
       user.passwordHash = await auth.hashPassword(pw);
       delete user.inviteTokenHash; delete user.inviteExpires; delete user.resetTokenHash; delete user.resetExpires;
@@ -360,8 +361,16 @@ module.exports = function mountHub(app, deps) {
     res.render('hub/forgot', { title: 'Forgotten password', sent: false, mailOn: mailer.configured() });
   });
   app.post('/admin/forgot', wrap(async (req, res) => {
-    const user = await auth.findByEmail(req.body.email);
-    if (user && user.status === 'active' && mailer.configured()) await issueLink(req, user, 'reset');
+    const user = await auth.findByEmail(text(req.body.email, 200));
+    // At most 10 requests an hour from one place, and 3 emails an hour (5 a
+    // day) to one person, so nobody can flood a colleague's inbox. The reply
+    // is the same either way.
+    const busy = await deps.overLimit('forgot:' + deps.ipKey(req), 10, 60 * 60 * 1000);
+    if (!busy && user && user.status === 'active' && mailer.configured() && deps.trustedSiteUrl(req)) {
+      const hourOk = !(await deps.overLimit('forgot-user-h:' + user.id, 3, 60 * 60 * 1000));
+      const dayOk = !(await deps.overLimit('forgot-user-d:' + user.id, 5, 24 * 60 * 60 * 1000));
+      if (hourOk && dayOk) await issueLink(req, user, 'reset');
+    }
     // Same answer whether or not the email exists, so it can't be used to check who works here.
     res.render('hub/forgot', { title: 'Forgotten password', sent: true, mailOn: mailer.configured() });
   }));
@@ -407,10 +416,14 @@ module.exports = function mountHub(app, deps) {
   const teamUpload = uploader(['.jpg', '.jpeg', '.png', '.webp', '.avif']).single('photoFile');
 
   // The Our team page is switched off; its hub page is no longer in the menu.
+  // Site-wide pictures and the company Our team page affect every home, so
+  // they need whole-company access as well as "Website photos".
+  const wholeCompany = (req, res, next) => (req.me && req.me.homes === 'all') ? next()
+    : deny(res, 'This changes the whole website, so it’s only open to people with access to all homes.');
   app.get('/admin/team', need('photos', 'edit'), (req, res) => res.redirect('/admin'));
 
   // Put someone from the staff directory on the page, at the end.
-  app.post('/admin/team/from-directory', need('photos', 'edit'), wrap(async (req, res) => {
+  app.post('/admin/team/from-directory', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     const user = await auth.getUser(text(req.body.userId, 80));
     if (!user || user.builtin || user.status === 'invited') return back(res, '/admin/team', 'Choose someone from the list.');
     const team = await db.teamMembers();
@@ -422,7 +435,7 @@ module.exports = function mountHub(app, deps) {
   }));
 
   // Move someone one place up or down; renumbers everyone 1, 2, 3…
-  app.post('/admin/team/:id/move', need('photos', 'edit'), wrap(async (req, res) => {
+  app.post('/admin/team/:id/move', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     const team = await db.teamMembers();
     const i = team.findIndex((m) => m.id === req.params.id);
     const j = i + (req.body.dir === 'up' ? -1 : 1);
@@ -442,7 +455,8 @@ module.exports = function mountHub(app, deps) {
     const on = new Set([].concat(req.body.show || []));
     let changed = 0;
     for (const u of await auth.allUsers()) {
-      if (u.status === 'invited' || u.homes === 'all') continue;
+      // Only people at homes this person covers can be changed here.
+      if (u.status === 'invited' || u.homes === 'all' || !coversPerson(req.me, u)) continue;
       const want = on.has(u.id);
       if (!!u.showOnWebsite !== want) { u.showOnWebsite = want; await auth.saveUser(u); changed++; }
     }
@@ -450,18 +464,18 @@ module.exports = function mountHub(app, deps) {
     back(res, '/admin/team#home-teams', 'Saved. The home pages show the change straight away.');
   }));
 
-  app.post('/admin/team/visibility', need('photos', 'edit'), wrap(async (req, res) => {
+  app.post('/admin/team/visibility', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     const show = req.body.show === '1';
     await db.saveSettings({ teamHidden: !show });
     await log(req.me, req.me.name + (show ? ' made the Our team page visible on the website' : ' hid the Our team page from the website'));
     back(res, '/admin/team', show ? 'The Our team page is now on the website.' : 'The Our team page is now hidden from the website.');
   }));
 
-  app.get('/admin/team/new', need('photos', 'edit'), wrap(async (req, res) => {
+  app.get('/admin/team/new', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     res.render('admin/team-form', { title: 'Add a team member', member: { order: (await db.teamMembers()).reduce((n, m) => Math.max(n, m.order || 0), 0) + 1 }, mode: 'new' });
   }));
 
-  app.get('/admin/team/:id/edit', need('photos', 'edit'), wrap(async (req, res) => {
+  app.get('/admin/team/:id/edit', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     const member = await db.records.get('team', req.params.id);
     if (!member) return res.redirect('/admin/team');
     const linked = member.userId ? await auth.getUser(member.userId) : null;
@@ -497,10 +511,10 @@ module.exports = function mountHub(app, deps) {
     await log(req.me, req.me.name + (existing ? ' updated ' : ' added ') + name + ' on the Our team page');
     back(res, '/admin/team', (existing ? 'Saved ' : 'Added ') + name + '. The Our team page shows the change straight away.');
   }
-  app.post('/admin/team', need('photos', 'edit'), teamUpload, wrap(saveTeamMember));
-  app.post('/admin/team/:id', need('photos', 'edit'), teamUpload, wrap(saveTeamMember));
+  app.post('/admin/team', need('photos', 'edit'), wholeCompany, teamUpload, wrap(saveTeamMember));
+  app.post('/admin/team/:id', need('photos', 'edit'), wholeCompany, teamUpload, wrap(saveTeamMember));
 
-  app.post('/admin/team/:id/delete', need('photos', 'edit'), wrap(async (req, res) => {
+  app.post('/admin/team/:id/delete', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
     const member = await db.records.get('team', req.params.id);
     if (member) {
       await db.records.remove('team', member.id);
@@ -652,11 +666,11 @@ module.exports = function mountHub(app, deps) {
      The fixed pictures on the public pages (homepage banner, Our care…).
      Only people with "Website photos" access (Site administrators and Admins) can
      see or change them. */
-  app.get('/admin/images', need('photos', 'edit'), (req, res) => {
+  app.get('/admin/images', need('photos', 'edit'), wholeCompany, (req, res) => {
     res.render('admin/images', { title: 'Site images', slots: SITE_IMAGES.filter((s) => !/^care[A-Z]/.test(s.key)), canEdit: true });
   });
 
-  app.post('/admin/images', need('photos', 'edit'), siteImageUpload, wrap(async (req, res) => {
+  app.post('/admin/images', need('photos', 'edit'), wholeCompany, siteImageUpload, wrap(async (req, res) => {
     const files = req.files || {};
     const reset = new Set([].concat(req.body.reset || []));
     const images = Object.assign({}, res.locals.SITE.images);
@@ -1659,10 +1673,13 @@ module.exports = function mountHub(app, deps) {
     const me = await auth.getUser(req.me.id);
     const ok = await auth.verifyPassword(String(req.body.current || ''), me.passwordHash);
     const pw = String(req.body.password || '');
-    const problem = !ok ? 'Your current password isn’t right.' : auth.passwordProblem(pw) || (pw !== String(req.body.confirm || '') ? 'The two new passwords don’t match.' : null);
+    const problem = !ok ? 'Your current password isn’t right.' : auth.passwordProblem(pw, me) || (pw !== String(req.body.confirm || '') ? 'The two new passwords don’t match.' : null);
     if (problem) return res.render('hub/account', { title: 'My account', error: problem, PHOTO_CONSENT });
     me.passwordHash = await auth.hashPassword(pw);
     me.sessionVersion = (me.sessionVersion || 0) + 1;
+    // Any reset or invite links still out there stop working.
+    delete me.inviteTokenHash; delete me.inviteExpires; delete me.resetTokenHash; delete me.resetExpires;
+    delete me.inviteLinks; delete me.resetLinks;
     await auth.saveUser(me);
     auth.setSessionCookie(res, SESSION_SECRET, me);
     await log(me, me.name + ' changed their password');
@@ -1833,6 +1850,7 @@ module.exports = function mountHub(app, deps) {
     p.pausedFrom = p.status;
     p.status = 'paused';
     p.sessionVersion = (p.sessionVersion || 0) + 1;
+    delete p.resetTokenHash; delete p.resetExpires; delete p.resetLinks;
     await auth.saveUser(p);
     await log(req.me, req.me.name + ' paused ' + p.name + '’s account');
     back(res, '/admin/people/' + p.id, p.name + ' is paused and has been signed out');
@@ -1895,16 +1913,29 @@ module.exports = function mountHub(app, deps) {
      applications are also cleared out automatically after RETENTION_DAYS
      (365 by default; 0 switches it off). */
   const RETENTION_DAYS = process.env.RETENTION_DAYS === undefined ? 365 : parseInt(process.env.RETENTION_DAYS, 10) || 0;
+  // Enquiries, callbacks, visit requests and referrals: kept until
+  // ENQUIRY_RETENTION_DAYS is set (e.g. 730 for two years).
+  const ENQUIRY_DAYS = parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) > 0 ? parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) : 0;
   let lastSweep = 0;
 
   async function clearOld(actor) {
-    const removed = await db.expireApplications(RETENTION_DAYS);
-    for (const key of removed.cvPaths) await storage.removeFile(key);
-    if (removed.count) await log(actor, (actor ? actor.name : 'Automatic clear-out') + ' removed ' + removed.count + ' job application(s) older than ' + RETENTION_DAYS + ' days');
-    return removed.count;
+    let n = 0;
+    if (RETENTION_DAYS) {
+      const removed = await db.expireApplications(RETENTION_DAYS);
+      for (const key of removed.cvPaths) await storage.removeFile(key);
+      if (removed.count) await log(actor, (actor ? actor.name : 'Automatic clear-out') + ' removed ' + removed.count + ' job application(s) older than ' + RETENTION_DAYS + ' days');
+      n += removed.count;
+    }
+    if (ENQUIRY_DAYS) {
+      const gone = await db.expireMessages(ENQUIRY_DAYS);
+      for (const id of gone.claimIds) await visits.release(id);
+      if (gone.count) await log(actor, (actor ? actor.name : 'Automatic clear-out') + ' removed ' + gone.count + ' enquiry, visit or referral record(s) older than ' + ENQUIRY_DAYS + ' days');
+      n += gone.count;
+    }
+    return n;
   }
   function retentionSweep(actor) {
-    if (!RETENTION_DAYS || Date.now() - lastSweep < 86400000) return;
+    if ((!RETENTION_DAYS && !ENQUIRY_DAYS) || Date.now() - lastSweep < 86400000) return;
     lastSweep = Date.now();
     clearOld(null).catch((err) => console.error('[retention] sweep failed:', err.message));
   }
@@ -1917,7 +1948,7 @@ module.exports = function mountHub(app, deps) {
     const query = personQuery(req.query);
     const searched = !!(query.email || query.phone);
     const found = searched ? await db.findPersonData(query) : null;
-    res.render('hub/data', { title: 'Data requests', query, found, searched, retentionDays: RETENTION_DAYS, canEdit: can(req.me, 'privacy', 'edit') });
+    res.render('hub/data', { title: 'Data requests', query, found, searched, retentionDays: RETENTION_DAYS, enquiryDays: ENQUIRY_DAYS, canEdit: can(req.me, 'privacy', 'edit') });
   }));
 
   app.get('/admin/data/export', need('privacy', 'view'), wrap(async (req, res) => {
@@ -1951,10 +1982,10 @@ module.exports = function mountHub(app, deps) {
   }));
 
   app.post('/admin/data/sweep', need('privacy', 'edit'), wrap(async (req, res) => {
-    if (!RETENTION_DAYS) return res.redirect('/admin/data');
+    if (!RETENTION_DAYS && !ENQUIRY_DAYS) return res.redirect('/admin/data');
     const n = await clearOld(req.me);
     lastSweep = Date.now();
-    back(res, '/admin/data', n ? 'Removed ' + n + ' job application(s) older than ' + RETENTION_DAYS + ' days.' : 'Nothing was old enough to remove.');
+    back(res, '/admin/data', n ? 'Removed ' + n + ' old record(s).' : 'Nothing was old enough to remove.');
   }));
 
   /* ---------- Activity log ---------- */

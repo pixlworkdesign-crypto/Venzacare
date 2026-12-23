@@ -48,7 +48,7 @@
 
       <h2>5. How long we keep it</h2>
       <% if (retentionDays) { %><p><strong>Job applications</strong>, including any CV, are deleted automatically <%= retentionDays %> days after you apply, unless you join us or we have a legal reason to keep them longer.</p><% } else { %><p><strong>Job applications</strong>, including any CV, are kept only as long as we need them for recruitment, then deleted.</p><% } %>
-      <p><strong>Enquiries and visit bookings</strong> are kept while we’re helping you and for a reasonable time afterwards, so we can pick up where we left off if you come back to us.</p>
+      <% if (enquiryDays) { %><p><strong>Enquiries, callbacks, visit bookings and professional referrals</strong> are deleted automatically <%= enquiryDays %> days after they arrive.</p><% } else { %><p><strong>Enquiries and visit bookings</strong> are kept while we’re helping you and for a reasonable time afterwards, so we can pick up where we left off if you come back to us.</p><% } %>
       <p><strong>Staff hub accounts</strong> are deleted when someone leaves, along with their photo and certificates. A record of changes made in the hub is kept for accountability.</p>
       <p><strong>Residents’ care records</strong> are kept for as long as the law and care regulations require.</p>
       <p>CVs, certificates and staff photos are stored privately: they can only be opened by members of our team who are signed in, and are never published.</p>

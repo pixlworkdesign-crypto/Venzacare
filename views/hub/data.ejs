@@ -48,11 +48,10 @@
 
 <div class="hub-card"><div class="hub-card__body">
   <h2 style="font-size:1.05rem;margin:0 0 .4rem;">Automatic clear-out</h2>
-  <% if (retentionDays) { %>
-  <p class="muted" style="margin:0 0 .8rem;">Applications and CVs are deleted <%= retentionDays %> days after they arrive.</p>
-  <% if (canEdit) { %><form method="post" action="/admin/data/sweep"><button class="btn btn--ghost btn--sm">Run the clear-out now</button></form><% } %>
-  <% } else { %>
-  <p class="muted" style="margin:0;">Off.</p>
-  <% } %>
+  <ul class="muted" style="margin:0 0 .8rem;padding-left:1.1rem;">
+    <li>Job applications and CVs: <%= retentionDays ? 'deleted ' + retentionDays + ' days after they arrive' : 'kept (clear-out off)' %>.</li>
+    <li>Enquiries, callbacks, visits and referrals: <%= enquiryDays ? 'deleted ' + enquiryDays + ' days after they arrive' : 'kept (clear-out off)' %>.</li>
+  </ul>
+  <% if (canEdit && (retentionDays || enquiryDays)) { %><form method="post" action="/admin/data/sweep"><button class="btn btn--ghost btn--sm">Run the clear-out now</button></form><% } %>
 </div></div>
 <%- include('../partials/admin-footer') %>

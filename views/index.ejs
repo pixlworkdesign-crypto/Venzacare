@@ -173,7 +173,7 @@
         <select id="e-home" name="home"><option value="">Any / not sure</option><% homes.forEach(function (h) { %><option><%= h.name %></option><% }) %></select>
       </div>
       <% } %>
-      <div class="field"><label for="e-msg">Message *</label><textarea id="e-msg" name="message" rows="4" required></textarea></div>
+      <div class="field"><label for="e-msg">Message *</label><textarea id="e-msg" name="message" rows="4" required aria-describedby="e-msg-hint"></textarea><p class="hint" id="e-msg-hint" style="margin:.3rem 0 0;">Please don’t include medical details or NHS numbers — we’ll ask for what we need.</p></div>
       <p class="lp-form__foot">
         <button type="submit" class="btn btn--primary lp-btn">Send enquiry</button>
         <span>We’ll only use your details to reply. <a href="/privacy">Privacy policy</a></span>

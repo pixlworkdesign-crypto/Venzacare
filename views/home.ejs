@@ -284,7 +284,7 @@
               <div class="field"><label for="b-care">Type of care (if known)</label>
                 <select id="b-care" name="careType"><option value="">Not sure yet</option><% home.careTypes.forEach(function(c){ %><option <%= bookForm.careType===c?'selected':'' %>><%= c %></option><% }) %></select>
               </div>
-              <div class="field"><label for="b-notes">Anything we should know?</label><textarea id="b-notes" name="notes" rows="2"><%= bookForm.notes || '' %></textarea></div>
+              <div class="field"><label for="b-notes">Anything we should know?</label><textarea id="b-notes" name="notes" rows="2" aria-describedby="b-notes-hint"><%= bookForm.notes || '' %></textarea><p class="hint" id="b-notes-hint" style="margin:.3rem 0 0;">Please don’t include medical details or NHS numbers — we’ll ask for what we need.</p></div>
               <div class="hp" aria-hidden="true"><label for="b-website">Leave this empty</label><input type="text" id="b-website" name="website" tabindex="-1" autocomplete="off" /></div>
             </fieldset>
             <button type="submit" class="btn btn--primary btn--block" id="bookBtn">Confirm my visit</button>
@@ -311,7 +311,7 @@
             <div class="field"><label for="v-care">Type of care (if known)</label>
               <select id="v-care" name="careType"><option value="">Not sure yet</option><% home.careTypes.forEach(function(c){ %><option <%= visitForm.careType===c?'selected':'' %>><%= c %></option><% }) %></select>
             </div>
-            <div class="field"><label for="v-notes">Anything we should know?</label><textarea id="v-notes" name="notes" rows="3"><%= visitForm.notes || '' %></textarea></div>
+            <div class="field"><label for="v-notes">Anything we should know?</label><textarea id="v-notes" name="notes" rows="3" aria-describedby="v-notes-hint"><%= visitForm.notes || '' %></textarea><p class="hint" id="v-notes-hint" style="margin:.3rem 0 0;">Please don’t include medical details or NHS numbers — we’ll ask for what we need.</p></div>
             <div class="hp" aria-hidden="true"><label for="v-website">Leave this empty</label><input type="text" id="v-website" name="website" tabindex="-1" autocomplete="off" /></div>
             <button type="submit" class="btn btn--primary btn--block">Send my request</button>
             <p class="hint mt-1" style="text-align:center;">We'll only use your details to arrange your visit. <a href="/privacy">Privacy policy</a></p>
@@ -337,7 +337,7 @@
             <div class="field"><label for="v-care">Type of care (if known)</label>
               <select id="v-care" name="careType"><option value="">Not sure yet</option><% home.careTypes.forEach(function(c){ %><option <%= visitForm.careType===c?'selected':'' %>><%= c %></option><% }) %></select>
             </div>
-            <div class="field"><label for="v-notes">Anything we should know?</label><textarea id="v-notes" name="notes" rows="3"><%= visitForm.notes || '' %></textarea></div>
+            <div class="field"><label for="v-notes">Anything we should know?</label><textarea id="v-notes" name="notes" rows="3" aria-describedby="v-notes-hint"><%= visitForm.notes || '' %></textarea><p class="hint" id="v-notes-hint" style="margin:.3rem 0 0;">Please don’t include medical details or NHS numbers — we’ll ask for what we need.</p></div>
             <div class="hp" aria-hidden="true"><label for="v-website">Leave this empty</label><input type="text" id="v-website" name="website" tabindex="-1" autocomplete="off" /></div>
             <button type="submit" class="btn btn--primary btn--block">Request my visit</button>
             <p class="hint mt-1" style="text-align:center;">We'll only use your details to arrange your visit. <a href="/privacy">Privacy policy</a></p>

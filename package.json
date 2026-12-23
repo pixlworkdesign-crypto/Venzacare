@@ -11,16 +11,16 @@
     "setup-sql": "node scripts/emit-setup-sql.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.9.0"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
     "ejs": "^3.1.10",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "express-session": "^1.18.1",
     "multer": "^2.2.0",
     "pg": "^8.23.0",
     "qrcode-generator": "^1.4.4",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
   }
 }

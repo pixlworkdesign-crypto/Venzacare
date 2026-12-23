@@ -48,10 +48,24 @@ function verifyPassword(password, stored) {
 // account, so a wrong email and a wrong password take the same time.
 const DUMMY_HASH = 'scrypt$16384$' + crypto.randomBytes(16).toString('base64') + '$' + crypto.randomBytes(64).toString('base64');
 
-function passwordProblem(password) {
+// Words that make a password easy to guess, however long it is.
+const WEAK_PARTS = ['password', 'passw0rd', 'pa55word', 'qwerty', 'qwertz', 'azerty', 'letmein', 'welcome', 'iloveyou', 'abc123',
+  'admin', 'monkey', 'dragon', 'football', 'sunshine', 'princess', 'trustno1', 'venza', 'venzacare', 'carehome', 'staffhub',
+  'changeme', 'default', 'secret', 'summer', 'winter', 'spring', 'autumn'];
+function passwordProblem(password, user) {
   if (!password || password.length < 10) return 'Use at least 10 characters.';
   if (password.length > 200) return 'That password is too long.';
   if (/^(.)\1+$/.test(password)) return 'Please choose a less predictable password.';
+  const plain = password.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const core = plain.replace(/\d+$/, '').replace(/^\d+/, '');
+  // Runs like 1234567890, abcdefghij or qwertyuiop.
+  const runs = ['01234567890', '09876543210', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  if (runs.some((r) => r.includes(plain) && plain.length >= 6)) return 'That password is too easy to guess. Try three or four unrelated words.';
+  if (WEAK_PARTS.some((w) => core === w || core.length - w.length <= 3 && core.includes(w))) return 'That password is too easy to guess. Try three or four unrelated words.';
+  if (user) {
+    const mine = [String(user.email || '').split('@')[0]].concat(String(user.name || '').split(/\s+/)).map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, '')).filter((x) => x.length >= 3);
+    if (mine.some((x) => core === x || core.length - x.length <= 3 && core.includes(x))) return 'Please don’t base your password on your name or email address.';
+  }
   return null;
 }
 
