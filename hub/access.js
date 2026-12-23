@@ -26,7 +26,7 @@ const AREAS = [
 const PRESETS = {
   'Site administrator': { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'edit', people: 'edit', activity: 'view' },
   'Admin':            { homes: 'edit', photos: 'edit', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'edit', noticeboard: 'edit', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'edit', activity: 'view' },
-  'Home manager':     { homes: 'edit', photos: 'none', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'view', noticeboard: 'edit', documents: 'view', certificates: 'view', privacy: 'none', people: 'none', activity: 'view' },
+  'Home manager':     { homes: 'edit', photos: 'none', availability: 'edit', enquiries: 'edit', referrals: 'edit', jobs: 'edit', applications: 'view', noticeboard: 'edit', documents: 'view', certificates: 'edit', privacy: 'none', people: 'none', activity: 'view' },
   'Recruitment / HR': { homes: 'view', photos: 'none', availability: 'none', enquiries: 'none', referrals: 'none', jobs: 'edit', applications: 'edit', noticeboard: 'view', documents: 'edit', certificates: 'edit', privacy: 'none', people: 'none', activity: 'none' },
   'Reception':        { homes: 'view', photos: 'none', availability: 'view', enquiries: 'edit', referrals: 'view', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
   'Carer / staff':    { homes: 'none', photos: 'none', availability: 'none', enquiries: 'none', referrals: 'none', jobs: 'none', applications: 'none', noticeboard: 'view', documents: 'view', certificates: 'none', privacy: 'none', people: 'none', activity: 'none' },
@@ -66,6 +66,9 @@ function normalisePerms(perms, preset) {
     const v = perms && perms[a.key];
     out[a.key] = a.levels.includes(v) ? v : base[a.key];
   });
+  // Home managers saved before certificates became Edit for the role, with
+  // nothing else changed, get the new level (custom access is left alone).
+  if (preset === 'Home manager' && out.certificates === 'view' && AREAS.every((a) => a.key === 'certificates' || out[a.key] === base[a.key])) out.certificates = 'edit';
   return out;
 }
 
