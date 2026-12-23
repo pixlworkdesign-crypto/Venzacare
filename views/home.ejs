@@ -62,6 +62,7 @@
             <button type="button" class="gallery-item" data-full="<%= photoSrc(g) %>" aria-label="View photo <%= gi+1 %> of <%= home.gallery.length %>" style="background-image:url('<%= photoSrc(g) %>');"></button>
             <% }) %>
           </div>
+          <% if (home.gallery.length > 6) { %><button type="button" class="btn btn--ghost btn--sm gallery-more" data-gallery-all>See all <%= home.gallery.length %> photos</button><% } %>
           <% } %>
         </div>
         <aside class="key-facts" aria-label="Key details">
@@ -230,7 +231,7 @@
         </div>
         <div class="apply-card book-card">
           <% if (booked) { %>
-          <div class="booked" role="status">
+          <div class="booked" role="status" tabindex="-1" data-focus-on-load>
             <span class="booked__tick" aria-hidden="true">✓</span>
             <h3>You’re booked in, <%= booked.name.split(' ')[0] %></h3>
             <p class="booked__when"><%= booked.when %></p>
@@ -243,9 +244,9 @@
             <p class="hint" style="margin-top:1rem;">Need to change it? Call <a href="tel:<%= booked.phone.replace(/\s/g, '') %>"><%= booked.phone %></a>. We look forward to meeting you.</p>
           </div>
           <% } else if (visitSent) { %>
-          <div class="alert alert--success" role="status"><strong>Thank you — your visit request is in.</strong><br />The team at <%= home.name %> will be in touch to confirm a time.</div>
+          <div class="alert alert--success" role="status" tabindex="-1" data-focus-on-load><strong>Thank you — your visit request is in.</strong><br />The team at <%= home.name %> will be in touch to confirm a time.</div>
           <% } else if (slots.length) { %>
-          <% if (bookError) { %><div class="alert alert--error" role="alert"><%= bookError %></div><% } %>
+          <% if (bookError) { %><div class="alert alert--error" role="alert" tabindex="-1" data-focus-on-load><%= bookError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/book#visit" method="post" class="book-form" id="bookForm">
           <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <fieldset class="book-step book-step--days">
@@ -292,7 +293,7 @@
           </form>
           <details class="book-other"<%= visitError ? ' open' : '' %>>
             <summary>None of these times work? Ask for a different time</summary>
-            <% if (visitError) { %><div class="alert alert--error" role="alert"><%= visitError %></div><% } %>
+            <% if (visitError) { %><div class="alert alert--error" role="alert" tabindex="-1" data-focus-on-load><%= visitError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/visit#visit" method="post">
           <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <div class="grid-2">
@@ -318,7 +319,7 @@
           </form>
           </details>
           <% } else { %>
-          <% if (visitError) { %><div class="alert alert--error" role="alert"><%= visitError %></div><% } %>
+          <% if (visitError) { %><div class="alert alert--error" role="alert" tabindex="-1" data-focus-on-load><%= visitError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/visit#visit" method="post">
           <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <div class="grid-2">
@@ -355,7 +356,7 @@
         <% jobs.forEach(function(job){ %>
         <a class="job-card" href="/careers/<%= job.id %>">
           <div class="job-card__top">
-            <div><span class="badge badge--service"><%= job.service %></span><h3 style="margin-top:0.6rem;"><%= job.title %></h3></div>
+            <div><% if (job.service) { %><span class="badge badge--service"><%= job.service %></span><% } %><h3<%- job.service ? ' style="margin-top:0.6rem;"' : '' %>><%= job.title %></h3></div>
             <span class="btn btn--ghost btn--sm">View job</span>
           </div>
           <p class="muted" style="margin:0.5rem 0 0;"><%= job.summary %></p>

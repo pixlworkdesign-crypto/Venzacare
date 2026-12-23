@@ -55,7 +55,7 @@
       <a class="job-card" href="/careers/<%= job.id %>">
         <div class="job-card__top">
           <div>
-            <span class="badge badge--service"><%= job.service %></span>
+            <% if (job.service) { %><span class="badge badge--service"><%= job.service %></span><% } %>
             <% if (job.featured) { %><span class="badge badge--featured">Featured</span><% } %>
             <h3 style="margin-top:0.7rem;"><%= job.title %></h3>
           </div>
