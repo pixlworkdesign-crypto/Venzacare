@@ -683,7 +683,7 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page .lp-hero__in { position: relative; padding: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) 0; max-width: 64rem; min-height: calc(100svh - 80px); display: flex; flex-direction: column; justify-content: center; }
 .page .lp-hero h1 { color: #fff; font-weight: 400; text-transform: uppercase; letter-spacing: 0.12em; line-height: 1.15; font-size: clamp(2rem, 1.2rem + 3vw, 3.6rem); margin: 0 0 1rem; text-wrap: balance; }
 .page .lp-hero__lead { font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem); color: rgba(255, 255, 255, 0.92); max-width: 38rem; margin: 0 auto 1.5rem; }
-.page .lp-hero__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0; }
+.page .lp-hero__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0 auto; max-width: none; }
 .page .lp-hero__quote { margin: 2.75rem auto 0; max-width: 40rem; }
 .page .lp-hero__quote blockquote { margin: 0; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.5; }
 .page .lp-hero__quote blockquote p { margin: 0; }
