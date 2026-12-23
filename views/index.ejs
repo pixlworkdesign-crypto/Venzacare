@@ -8,6 +8,9 @@
    var quotes = [];
    homes.forEach(function (h) { approvedTestimonials(h).forEach(function (t) { quotes.push({ quote: t.quote, name: t.name, by: t.by, stars: parseInt(t.stars, 10) || 0, home: h.name }); }); });
    quotes = quotes.slice(0, 6);
+   var specCount = {};
+   homes.forEach(function (h) { (h.specialisms || []).forEach(function (x) { specCount[x] = (specCount[x] || 0) + 1; }); });
+   var specTop = Object.keys(specCount).sort(function (a, b) { return specCount[b] - specCount[a] || a.localeCompare(b); }).slice(0, 3).map(function (x) { return x.replace(/\s*\(.*\)$/, '').toLowerCase().replace(/parkinson/, 'Parkinson').replace(/\bcopd\b/, 'COPD'); });
    var heroQuote = quotes.filter(function (q) { return q.quote.length <= 220; })[0]; %>
 
 <div class="lp">
@@ -74,11 +77,13 @@
         <h3>Every kind of care</h3>
         <p>Residential, nursing, dementia, respite and end-of-life care, so as needs change your loved one rarely has to move.</p>
       </li>
+      <% if (specTop.length) { %>
       <li class="lp-value">
-        <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 9 12v10c0 9.5 6.4 17.4 15 20 8.6-2.6 15-10.5 15-20V12Z"/><path d="m17.5 24 4.5 4.5 8.5-9"/></svg>
-        <h3>CQC ratings up front</h3>
-        <p>Every home’s latest Care Quality Commission rating is shown on its page, with the full inspection report one click away.</p>
+        <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 15v18M15 24h18"/></svg>
+        <h3>Specialist support</h3>
+        <p>Support for needs such as <%= specTop.join(', ').replace(/, ([^,]*)$/, ' and $1') %>, listed home by home so you can see who offers what.</p>
       </li>
+      <% } %>
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 9l16 13"/><path d="M12 19v21h24V19"/><path d="M21 40V29h6v11"/></svg>
         <h3>See it for yourself</h3>
