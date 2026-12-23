@@ -1913,9 +1913,9 @@ module.exports = function mountHub(app, deps) {
      applications are also cleared out automatically after RETENTION_DAYS
      (365 by default; 0 switches it off). */
   const RETENTION_DAYS = process.env.RETENTION_DAYS === undefined ? 365 : parseInt(process.env.RETENTION_DAYS, 10) || 0;
-  // Enquiries, callbacks, visit requests and referrals: kept until
-  // ENQUIRY_RETENTION_DAYS is set (e.g. 730 for two years).
-  const ENQUIRY_DAYS = parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) > 0 ? parseInt(process.env.ENQUIRY_RETENTION_DAYS, 10) : 0;
+  // Enquiries, callbacks, visit requests and referrals:
+  // 183 days (six months) by default; ENQUIRY_RETENTION_DAYS changes it, 0 switches it off.
+  const ENQUIRY_DAYS = db.enquiryRetentionDays();
   let lastSweep = 0;
 
   async function clearOld(actor) {

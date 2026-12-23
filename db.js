@@ -1013,17 +1013,32 @@ async function deletePersonData(query) {
 
 async function expireApplications(days) { return backend.expireApplications(days); }
 
-// Enquiries, callbacks, visit requests and referrals older than `days`, with
+// How long enquiries, callbacks, visits and referrals are kept: six months
+// unless ENQUIRY_RETENTION_DAYS says otherwise (0 keeps them).
+function enquiryRetentionDays() {
+  const v = process.env.ENQUIRY_RETENTION_DAYS;
+  if (v === undefined || String(v).trim() === '') return 183;
+  const n = parseInt(v, 10);
+  return n > 0 ? n : 0;
+}
+
+// Enquiries, callbacks, visit requests and referrals not touched for `days`, with
 // their progress notes. Returns the visit claims to release.
 async function expireMessages(days) {
   if (!(days > 0)) return { count: 0, claimIds: [] };
   const cutoff = Date.now() - days * 86400000;
-  const old = (await backend.allMessages()).filter((m) => new Date(m.createdAt).getTime() < cutoff).map((m) => m.id);
+  // Counted from the last time staff touched it, so anything still being
+  // worked on stays.
+  const t = (v) => (v ? new Date(v).getTime() : 0) || 0;
+  const allProgress = await backend.recList('enquiry_progress');
+  const lastTouch = new Map(allProgress.map((r) => [r.id, t(r.updatedAt)]));
+  const old = (await backend.allMessages())
+    .filter((m) => Math.max(t(m.createdAt), lastTouch.get(m.id) || 0) < cutoff).map((m) => m.id);
   const ids = new Set(old);
-  const progress = (await backend.recList('enquiry_progress')).filter((r) => ids.has(r.id));
+  const progress = allProgress.filter((r) => ids.has(r.id));
   if (old.length) await backend.deleteMessagesById(old);
   for (const p of progress) await backend.recDelete('enquiry_progress', p.id);
-  const refs = (await backend.recList('referrals')).filter((r) => new Date(r.createdAt).getTime() < cutoff);
+  const refs = (await backend.recList('referrals')).filter((r) => Math.max(t(r.createdAt), t(r.updatedAt)) < cutoff);
   for (const r of refs) await backend.recDelete('referrals', r.id);
   return { count: old.length + refs.length, claimIds: progress.map((p) => p.claimId).filter(Boolean) };
 }
@@ -1110,7 +1125,7 @@ module.exports = {
   records, uid, messageById, teamMembers,
   jobs, openJobs, job, jobsForHome, jobLocations, createJob, updateJob, toggleJob, deleteJob,
   applications, applicationCounts, addApplication, updateApplication, APPLICATION_STATUSES,
-  findPersonData, deletePersonData, expireApplications, expireMessages,
+  findPersonData, deletePersonData, expireApplications, expireMessages, enquiryRetentionDays,
   messages, addMessage,
   stats,
   close: () => backend.close(),
