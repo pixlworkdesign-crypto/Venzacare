@@ -3,7 +3,7 @@
 <section class="page-hero">
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › CQC ratings</div>
-    <span class="eyebrow hero__eyebrow">Regulated &amp; inspected</span>
+    <span class="eyebrow hero__eyebrow">Regulated by the CQC</span>
     <h1>Our CQC ratings</h1>
   </div>
 </section>
@@ -21,7 +21,7 @@
         <div class="cqc-card__body">
           <h2 class="h2" style="font-size:1.35rem;margin:0 0 .25rem;"><a href="/care-homes/<%= h.id %>"><%= h.name %></a></h2>
           <p class="muted" style="margin:0 0 1rem;"><%= h.town %> · <%= h.postcode %></p>
-          <a class="care-card__link" href="<%= cqcReportUrl(h) %>" target="_blank" rel="noopener">Read the report on cqc.org.uk ↗</a>
+          <a class="care-card__link" href="<%= cqcReportUrl(h) %>" target="_blank" rel="noopener"><%= cqcLabel(h) === 'Not yet rated' ? 'See it on cqc.org.uk' : 'Read the report on cqc.org.uk' %> ↗</a>
           <% if (d.cqcLocationId) { %>
           <div class="cqc-widget"><script src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
           <% } %>

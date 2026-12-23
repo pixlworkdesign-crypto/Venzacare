@@ -198,7 +198,7 @@
         </div>
         <div>
           <p style="margin-top:0;">The Care Quality Commission is the independent regulator of health and social care in England. <% if (cqcLabel(home) === 'Not yet rated') { %><%= home.name %> is registered with the CQC and has not yet been given a rating.<% } else { %>Its inspectors rated <%= home.name %> <strong><%= cqcLabel(home) %></strong>.<% } %></p>
-          <a class="btn btn--ghost btn--sm" href="<%= cqcReportUrl(home) %>" target="_blank" rel="noopener">Read the full CQC report<span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="btn btn--ghost btn--sm" href="<%= cqcReportUrl(home) %>" target="_blank" rel="noopener"><%= cqcLabel(home) === 'Not yet rated' ? 'See it on the CQC website' : 'Read the full CQC report' %><span class="sr-only"> (opens in a new tab)</span></a>
           <% if (d.cqcLocationId) { %>
           <div class="cqc-widget"><script src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
           <% } %>
@@ -243,13 +243,13 @@
             <p class="hint" style="margin-top:1rem;">Need to change it? Call <a href="tel:<%= booked.phone.replace(/\s/g, '') %>"><%= booked.phone %></a>. We look forward to meeting you.</p>
           </div>
           <% } else if (visitSent) { %>
-          <div class="alert alert--success" role="status"><strong>Thank you — your visit request is in.</strong><br />The team at <%= home.name %> will be in touch within one working day to confirm a time.</div>
+          <div class="alert alert--success" role="status"><strong>Thank you — your visit request is in.</strong><br />The team at <%= home.name %> will be in touch to confirm a time.</div>
           <% } else if (slots.length) { %>
           <% if (bookError) { %><div class="alert alert--error" role="alert"><%= bookError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/book#visit" method="post" class="book-form" id="bookForm">
           <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
-            <fieldset class="book-step">
-              <legend>1. Choose a day</legend>
+            <fieldset class="book-step book-step--days">
+              <legend><span class="book-num">1. </span>Choose a day</legend>
               <div class="book-days" role="radiogroup" aria-label="Day" hidden>
                 <% slots.forEach(function (day, i) { var chosen = bookForm.slot ? String(bookForm.slot).indexOf(day.date) === 0 : i === 0; %>
                 <button type="button" class="book-day<%= chosen ? ' is-on' : '' %>" data-day="<%= day.date %>" aria-pressed="<%= chosen %>">
@@ -261,7 +261,7 @@
               </div>
             </fieldset>
             <fieldset class="book-step">
-              <legend>2. Choose a time</legend>
+              <legend><span class="book-num">2. </span>Choose a time</legend>
               <% slots.forEach(function (day, i) { %>
               <div class="book-times" data-times="<%= day.date %>">
                 <p class="book-times__day"><%= day.label %></p>
@@ -274,7 +274,7 @@
               <% }) %>
             </fieldset>
             <fieldset class="book-step">
-              <legend>3. Your details</legend>
+              <legend><span class="book-num">3. </span>Your details</legend>
               <div class="field"><label for="b-name">Your name *</label><input type="text" id="b-name" name="name" required autocomplete="name" value="<%= bookForm.name || '' %>" /></div>
               <div class="grid-2">
                 <div class="field"><label for="b-phone">Phone</label><input type="tel" id="b-phone" name="phone" autocomplete="tel" value="<%= bookForm.phone || '' %>" /></div>

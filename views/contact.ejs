@@ -14,7 +14,7 @@
       <div class="contact-panel">
         <% if (sent) { %>
         <div class="alert alert--success" id="message-sent" role="status" tabindex="-1" style="font-size:1rem;padding:1.2rem 1.4rem;margin-bottom:1.5rem;">
-          <strong>Thank you — your message has been sent.</strong><br />Our team will be in touch within one working day, often sooner.
+          <strong>Thank you — your message has been sent.</strong><br />Our team will be in touch.
         </div>
         <% } %>
         <span class="eyebrow">Send us a message</span>
@@ -29,7 +29,7 @@
           </div>
           <div class="grid-2">
             <div class="field"><label for="phone">Phone</label><input type="tel" id="phone" name="phone" maxlength="40" autocomplete="tel" value="<%= form.phone||'' %>"<%- errorFields.some(function (x) { return /phone/.test(x); }) ? ' aria-invalid="true"' : '' %> /></div>
-            <div class="field"><label for="subject">Subject</label>
+            <div class="field"><label for="subject">What’s it about?</label>
               <select id="subject" name="subject">
                 <% ['General enquiry', 'Arranging care', 'Arrange a visit', 'Careers'].forEach(function (o) { %><option <%= form.subject === o ? 'selected' : '' %>><%= o %></option><% }) %>
               </select>
@@ -74,15 +74,16 @@
                 <a class="contact-list__value contact-list__value--break" href="mailto:<%= SITE.email %>"><%= SITE.email %></a>
               </span>
             </li>
+            <% if (SITE.phoneHours) { %>
             <li class="contact-list__item">
               <span class="contact-list__icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
               </span>
               <span class="contact-list__body">
                 <span class="contact-list__label">Lines open</span>
-                <span class="contact-list__value">Mon–Sun, 8am–8pm</span>
+                <span class="contact-list__value"><%= SITE.phoneHours %></span>
               </span>
-            </li>
+            </li><% } %>
             <li class="contact-list__item">
               <span class="contact-list__icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -107,7 +108,7 @@
     <div class="callback-wrap">
       <% if (callbackSent) { %>
       <div class="alert alert--success" id="callback-sent" role="status" tabindex="-1" style="font-size:1rem;padding:1.2rem 1.4rem;text-align:left;">
-        <strong>Thank you — your callback request is in.</strong><br />A member of our team will call you back, usually the same working day.
+        <strong>Thank you — your callback request is in.</strong><br />A member of our team will call you back.
       </div>
       <% } %>
       <span class="eyebrow">Prefer us to call you?</span>
@@ -123,7 +124,7 @@
           <div class="field"><label for="cb-time">Best time to call</label>
             <select id="cb-time" name="time"><% ['Any time', 'Morning (8am–12pm)', 'Afternoon (12–5pm)', 'Evening (5–8pm)'].forEach(function (o) { %><option <%= cbForm.time === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
           </div>
-          <div class="field"><label for="cb-home">Home of interest (optional)</label>
+          <div class="field"><label for="cb-home">Which home? (optional)</label>
             <select id="cb-home" name="home"><option value="">Any / not sure</option><% homes.forEach(function(h){ %><option <%= cbForm.home === h.name ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
           </div>
         </div>

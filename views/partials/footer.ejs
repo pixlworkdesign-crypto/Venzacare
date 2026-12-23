@@ -4,7 +4,7 @@
       <div class="footer__grid">
         <div>
           <img src="/images/logo-white.png" alt="Venza Care UK" class="footer__logo" />
-          <p style="max-width: 32ch; font-size: 0.92rem;">CQC-regulated care homes<%= areaText ? ' in ' + areaText : '' %> — residential, nursing, dementia and end-of-life care.</p>
+          <p style="max-width: 32ch; font-size: 0.92rem;">CQC-regulated care homes<%= areaText ? ' in ' + areaText : '' %> — <% var fc = careTypesOf(SITE).map(function (c) { return String(c.name || '').toLowerCase().replace(/ care$/, ''); }); %><%= fc.length > 1 ? fc.slice(0, -1).join(', ') + ' and ' + fc[fc.length - 1] : fc.join('') %> care.</p>
           <p style="font-size: 0.9rem;">
             <%= SITE.address %><br />
             <a href="tel:<%= SITE.phone.replace(/\s/g,'') %>"><%= SITE.phone %></a>
@@ -13,11 +13,8 @@
         </div>
         <div>
           <h4>Our care</h4>
-          <a href="/our-care#residential-care">Residential Care</a>
-          <a href="/our-care#nursing-care">Nursing Care</a>
-          <a href="/our-care#dementia-care">Dementia Care</a>
-          <a href="/our-care#respite-care">Respite Care</a>
-          <a href="/our-care#end-of-life-care">End-of-Life Care</a>
+          <% careTypesOf(SITE).forEach(function (c) { var n = String(c.name || ''); %><a href="/our-care#<%= n.toLowerCase().replace(/[^a-z]+/g, '-') %>"><%= n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() %></a>
+          <% }) %>
         </div>
         <div>
           <h4>Explore</h4>
@@ -79,7 +76,7 @@
       <h3>Call us</h3>
       <a class="call-modal__num" id="callModalNum" href="tel:<%= SITE.phone.replace(/\s/g,'') %>"><%= SITE.phone %></a>
       <button class="btn btn--ghost btn--sm" id="callModalCopy" type="button">Copy number</button>
-      <p class="call-modal__hint">Lines open Mon–Sun, 8am–8pm. On a phone? <a id="callModalTel" href="tel:<%= SITE.phone.replace(/\s/g,'') %>">tap to call</a>, or scan to dial:</p>
+      <p class="call-modal__hint"><% if (SITE.phoneHours) { %>Lines open <%= SITE.phoneHours %>. <% } %>On a phone? <a id="callModalTel" href="tel:<%= SITE.phone.replace(/\s/g,'') %>">tap to call</a>, or scan to dial:</p>
       <img class="call-modal__qr" id="callModalQr" alt="QR code to call us" width="150" height="150" />
     </div>
   </div>

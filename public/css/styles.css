@@ -244,6 +244,7 @@ textarea { resize: vertical; min-height: 120px; }
 
 /* ---------- Care types grid ---------- */
 .care-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.care-grid--2 { grid-template-columns: repeat(2, 1fr); max-width: 52rem; margin-inline: auto; }
 .care-card {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -389,6 +390,7 @@ textarea { resize: vertical; min-height: 120px; }
 .badge--open { background: #e3f3ea; color: #1f7a4d; }
 .badge--closed { background: #f3e3e3; color: #a8473f; }
 .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); background: var(--paper); border: 1px dashed var(--line); border-radius: var(--radius); }
+.search-note { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--paper); border-left: 4px solid var(--teal-600, #16808f); border-radius: 6px; font-weight: 600; }
 
 /* ---------- Job detail ---------- */
 .job-detail { display: grid; grid-template-columns: 1fr 380px; gap: 2.5rem; align-items: start; }
@@ -1363,6 +1365,7 @@ a.hub-who:hover strong { text-decoration: underline; }
 /* Instant visit booking */
 .book-step { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .book-step legend { font-family: var(--font-display); font-weight: 600; color: var(--green-900); font-size: 1rem; margin-bottom: 0.6rem; padding: 0; }
+.book-form:not(.is-enhanced) .book-step--days, .book-form:not(.is-enhanced) .book-num { display: none; }
 .book-days { display: flex; gap: 0.45rem; overflow-x: auto; padding-bottom: 0.35rem; scroll-snap-type: x proximity; }
 .book-day { flex: none; scroll-snap-align: start; display: grid; justify-items: center; gap: 0.05rem; min-width: 62px; padding: 0.5rem 0.4rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; font: inherit; }
 .book-day:hover { border-color: var(--green-500); }

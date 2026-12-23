@@ -207,7 +207,7 @@ const DEFAULT_TEXT = {
     { title: 'Open doors', line: 'Families welcome, and questions always answered.' },
     { title: 'Always learning', line: 'Training for every role, from the kitchen to the care team.' },
   ],
-  aboutPoints: ['A regular programme of activities and outings', 'Freshly prepared meals, with special diets catered for', 'Comfortable lounges and gardens to enjoy', 'Residential, nursing, dementia and respite care'],
+  aboutPoints: ['A regular programme of activities and outings', 'Freshly prepared meals, with special diets catered for', 'Comfortable lounges and gardens to enjoy', 'Residential, nursing, dementia, respite and end-of-life care'],
 };
 function textOf(SITE) {
   const T = Object.assign({}, DEFAULT_TEXT, (SITE && SITE.text) || {});

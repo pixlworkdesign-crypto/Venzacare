@@ -103,7 +103,6 @@
   <button type="button" onclick="window.print()">Print</button>
   <button type="button" onclick="window.print()">Save as PDF</button>
   <a href="/care-homes/<%= home.id %>">Back to <%= home.name %></a>
-  <p>To save a PDF, choose “Save as PDF” as the printer in the print window.</p>
 </div>
 
 <main>
@@ -185,7 +184,7 @@
       <div class="panel cqc">
         <h3>Care Quality Commission</h3>
         <p><b><%= cqcLabel(home) %></b><% if (d.cqcRatedOn) { %><br /><span class="legal">Latest report: <%= d.cqcRatedOn %></span><% } %></p>
-        <p class="legal">Read the full report at <a href="<%= cqcReportUrl(home) %>"><%= cqcReportUrl(home).replace(/^https?:\/\//, '') %></a></p>
+        <p class="legal"><% if (d.cqcLocationId) { %><%= cqcLabel(home) === 'Not yet rated' ? 'See it at' : 'Read the full report at' %> <a href="<%= cqcReportUrl(home) %>"><%= cqcReportUrl(home).replace(/^https?:\/\/(www\.)?/, '') %></a><% } else { %>Search for <%= home.name %> at <a href="<%= cqcReportUrl(home) %>">cqc.org.uk</a><% } %></p>
       </div>
       <div class="panel">
         <h3>Getting here</h3>

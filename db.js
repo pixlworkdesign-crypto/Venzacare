@@ -27,6 +27,7 @@ const DEFAULT_SITE = {
   address: 'Venza Care UK Ltd, 1 Croydon Gateway, Croydon CR0 2AB',
   legalName: 'Venza Care UK Ltd',
   regions: ['London', 'Kent', 'Cambridgeshire'],
+  phoneHours: 'Mon–Sun, 8am–8pm',
 };
 
 /* ---------- Care-home directory ----------

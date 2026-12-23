@@ -17,10 +17,9 @@
    var sections = [
      { title: 'At a glance', rows: [
        { label: 'Address', cell: function (h) { return esc(h.town) + '<span class="cmp-sub">' + esc(h.postcode) + '</span>'; } },
-       { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Inspected ' + esc(d.cqcRatedOn) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">CQC report<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
+       { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Inspected ' + esc(d.cqcRatedOn) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">' + (cqcLabel(h) === 'Not yet rated' ? 'CQC page' : 'CQC report') + '<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
        { label: 'Beds', has: function (h) { return !!h.beds; }, cell: function (h) { return h.beds ? esc(h.beds) : unknown; } },
        { label: 'Room availability', has: function (h) { return !!availWords[(h.details || {}).availability]; }, missing: 'Not published yet. Please enquire.', cell: function (h) { var d = h.details || {}; return availWords[d.availability] ? esc(availWords[d.availability]) + (d.availabilityNote ? '<span class="cmp-sub">' + esc(d.availabilityNote) + '</span>' : '') : enquire; } },
-       { label: 'Fees', has: function () { return false; }, missing: 'Fees depend on the care and room needed. Please enquire.' },
      ] },
      { title: 'Types of care', ticks: function (h) { return h.careTypes || []; } },
      { title: 'Specialist care', ticks: function (h) { return h.specialisms || []; }, note: 'Not listed doesn’t always mean a home can’t help. Please ask.' },
@@ -143,7 +142,7 @@
             <% } else { r.cells.forEach(function (c) { %><td role="cell"><%- c %></td><% }); if (canAdd) { %><td class="cmp-addcol" aria-hidden="true"></td><% } } %>
           </tr>
           <% }) %>
-          <% if (s.note && rows.length) { %><tr role="row" class="cmp-note"><td role="cell" colspan="<%= n + 1 + (canAdd ? 1 : 0) %>"><%= s.note %></td></tr><% } %>
+          <% if (s.note && rows.some(function (r) { return r.cells && r.cells.indexOf(no) > -1; })) { %><tr role="row" class="cmp-note"><td role="cell" colspan="<%= n + 1 + (canAdd ? 1 : 0) %>"><%= s.note %></td></tr><% } %>
           <% }) %>
         </tbody>
       </table>

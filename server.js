@@ -164,15 +164,23 @@ function trustedSiteUrl(req) {
 }
 
 // Tell the enquiries inbox about a new submission (only if email is set up).
-function alert(req, res, subject, rows, replyTo, path, to) {
+// When it's about a particular home that has its own email address, that
+// home gets a copy too.
+function alert(req, res, subject, rows, replyTo, path, to, home) {
   if (!mailer.configured()) return;
-  mailer.alertInbox(to || res.locals.SITE.email, {
+  const inbox = to || res.locals.SITE.email;
+  const msg = {
     subject, heading: subject, rows, replyTo: isEmail(replyTo) ? replyTo : undefined,
     link: { label: 'Open the staff hub', url: siteUrl(req) + (path || '/admin/enquiries') },
-  });
+  };
+  mailer.alertInbox(inbox, msg);
+  const homeMail = home && home.details && String(home.details.email || '').trim();
+  if (isEmail(homeMail) && homeMail.toLowerCase() !== String(inbox || '').toLowerCase()) mailer.send(Object.assign({ to: homeMail }, msg, { lines: rows.filter((r) => r[1]).map((r) => r[0] + ': ' + r[1]), button: msg.link })).catch(() => {});
 }
 
 const lower = (s) => (s || '').toLowerCase();
+// "a, b and c"
+const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''));
 
 // Shared locals available to every view
 app.use(wrap(async (req, res, next) => {
@@ -185,12 +193,13 @@ app.use(wrap(async (req, res, next) => {
   const liveHomes = await db.homes();
   res.locals.homeRegions = [...new Set(liveHomes.map((h) => h.region).filter(Boolean))].sort();
   // Where the live homes are, for wording around the site ("in Nottinghamshire and West Midlands").
-  const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''));
   const areas = [...new Set(liveHomes.map((h) => h.region || h.town).filter(Boolean))].sort();
   const towns = [...new Set(liveHomes.map((h) => h.town).filter(Boolean))];
   res.locals.homeAreas = areas;
   res.locals.areaText = andList(areas);
   res.locals.townText = andList(towns);
+  // For search descriptions: towns when there are a few, otherwise regions.
+  res.locals.placeText = towns.length <= 4 ? res.locals.townText : res.locals.areaText;
   const ex = liveHomes.find((h) => h.town);
   res.locals.searchExample = ex ? 'e.g. ' + ex.town + (ex.postcode ? ' or ' + ex.postcode.split(' ')[0] : '') : 'Town or postcode';
   // …and the "Type of care" filters list the care the homes actually offer.
@@ -202,6 +211,7 @@ app.use(wrap(async (req, res, next) => {
   res.locals.title = '';
   res.locals.description = '';
   res.locals.baseUrl = siteUrl(req);
+  mailer.setBrand({ name: res.locals.SITE.name || 'Venza Care UK', phone: res.locals.SITE.phone || '', url: trustedSiteUrl(req) || '' });
   res.locals.canonical = res.locals.baseUrl + (req.path === '/' ? '/' : req.path.replace(/\/$/, ''));
   res.locals.jsonLd = null;
   next();
@@ -234,7 +244,7 @@ app.get('/', wrap(async (req, res) => {
   const liveHomes = await db.homes();
   res.render('index', Object.assign(finderFilters(res.locals.SITE, liveHomes), {
     jsonLd: content.orgJsonLd(res.locals.SITE, res.locals.baseUrl),
-    description: 'Venza Care UK runs care homes' + (res.locals.townText ? ' in ' + res.locals.townText : '') + ' — residential, nursing, dementia, respite and end-of-life care. See CQC ratings and book a visit.',
+    description: 'Venza Care UK care homes' + (res.locals.placeText ? ' in ' + res.locals.placeText : '') + ': residential, nursing, dementia, respite and end-of-life care. Arrange a visit.',
     homes: await db.homes(),
     jobs: openJobs.filter((j) => j.featured).slice(0, 3),
     openCount: openJobs.length,
@@ -282,7 +292,7 @@ app.get('/our-team', wrap(async (req, res, next) => {
 app.get('/about-us', (req, res) => {
   res.render('about-us', {
     title: 'About us',
-    description: 'About Venza Care UK: care homes where people are known, not just cared for. Residential, nursing, dementia, respite and end-of-life care, regulated by the CQC.',
+    description: 'About Venza Care UK: care homes where people are known, not just cared for. Residential, nursing, dementia, respite and end-of-life care.',
   });
 });
 
@@ -296,7 +306,7 @@ app.get('/help-and-advice', (req, res) => {
 app.get('/our-care', wrap(async (req, res) => {
   res.render('our-care', {
     title: 'Our care',
-    description: 'Residential, nursing, dementia, respite and end-of-life care at Venza Care UK homes' + (res.locals.areaText ? ' in ' + res.locals.areaText : '') + ' — what each type of care means and where it is offered.',
+    description: 'Residential, nursing, dementia, respite and end-of-life care at Venza Care UK homes' + (res.locals.areaText ? ' in ' + res.locals.areaText : '') + ', and where each is offered.',
     homes: await db.homes(),
   });
 }));
@@ -424,6 +434,19 @@ app.get('/care-homes/:id', wrap(async (req, res) => {
   res.render('home', await homeLocals(req, res, home, extra));
 }));
 
+// The visit as a calendar file (linked from the confirmation and its email).
+app.get('/care-homes/:id/visit.ics', wrap(async (req, res) => {
+  const home = await db.home(req.params.id);
+  const id = String(req.query.b || '').slice(0, 60);
+  const p = home && id ? await db.records.get('enquiry_progress', id) : null;
+  if (!p || !p.online || !String(p.claimId || '').startsWith(home.id + '|') || !p.visitAt) return notFound(res);
+  const [date, time] = String(p.visitAt).split('T');
+  res.set('X-Robots-Tag', 'noindex');
+  res.set('Content-Type', 'text/calendar; charset=utf-8');
+  res.set('Content-Disposition', 'attachment; filename="visit-' + home.id + '.ics"');
+  res.send(visits.calendarFile(home, date, time.slice(0, 5), res.locals.SITE.name));
+}));
+
 /* The "you're booked in" panel, rebuilt from the booking record. The id in
    the address is the enquiry's random id, so it can't be guessed, and it
    stops working once the visit has passed. */
@@ -438,7 +461,7 @@ async function bookedView(req, res, home, enquiryId) {
   const mgr = (await withManager(home)).details.managerName;
   return {
     when: visits.whenLabel(date, time), name: p.bookedName || '',
-    ics: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(visits.calendarFile(home, date, time, SITE.name)),
+    ics: '/care-homes/' + encodeURIComponent(home.id) + '/visit.ics?b=' + encodeURIComponent(enquiryId),
     directions, phone: phoneHome, meetText: mgr ? 'You’ll be shown round by ' + mgr.split(/\s+/)[0] + '.' : '',
   };
 }
@@ -526,7 +549,7 @@ async function homeLocals(req, res, home, extra) {
   const SITE = res.locals.SITE;
   return Object.assign({
     title: home.name + ' care home, ' + home.town,
-    description: `${home.name} is a ${home.beds}-bed care home in ${home.town} (${home.postcode}) offering ${home.careTypes.map(lower).join(', ')}. See photos and the CQC rating, and book a visit.`,
+    description: `${home.name}: a ${home.beds ? home.beds + '-bed ' : ''}care home in ${home.town}${(home.careTypes || []).length ? ' offering ' + andList(home.careTypes.map((c) => lower(c).replace(/ care$/, ''))) + ' care' : ''}. Photos, CQC rating and visits.`,
     home,
     jobs: await db.jobsForHome(home.id),
     jsonLd: homeJsonLd(home, SITE, res.locals.baseUrl),
@@ -578,7 +601,7 @@ app.post('/care-homes/:id/visit', wrap(async (req, res) => {
       (f.careType ? ` Care needed: ${f.careType}.` : '') +
       (f.notes ? ` Notes: ${String(f.notes).slice(0, 2000)}` : ''),
   });
-  alert(req, res, 'Visit request — ' + home.name, [['Name', name], ['Phone', phone], ['Email', email], ['Preferred', when], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email);
+  alert(req, res, 'Visit request — ' + home.name, [['Name', name], ['Phone', phone], ['Email', email], ['Preferred', when], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email, null, null, home);
   res.redirect(303, '/care-homes/' + home.id + '?sent=visit#visit');
 }));
 
@@ -637,12 +660,13 @@ app.post('/care-homes/:id/book', wrap(async (req, res) => {
       to: email,
       subject: 'Your visit to ' + home.name + ' — ' + when,
       heading: 'Your visit is booked',
-      lines: ['Hi ' + name.split(' ')[0] + ',', 'You’re booked to visit ' + home.name + ', ' + content.homeAddress(home) + ' on ' + when + '.', 'If you need to change the time, call us on ' + phoneHome + '.'],
+      replyTo: (home.details && home.details.email) || SITE.email,
+      lines: ['Hi ' + name.split(' ')[0] + ',', 'You’re booked to visit ' + home.name + ', ' + content.homeAddress(home) + ' on ' + when + '.', 'If you need to change the time, call us on ' + phoneHome + '.', 'Add it to your calendar: ' + res.locals.baseUrl + '/care-homes/' + encodeURIComponent(home.id) + '/visit.ics?b=' + encodeURIComponent(msg.id)],
       button: { label: 'Get directions', url: directions },
       ...(meetText ? { link: { text: meetText, label: 'About ' + mgr.split(/\s+/)[0], url: res.locals.baseUrl + '/care-homes/' + home.id + '#manager' } } : {}),
     }).catch(() => {});
   }
-  alert(req, res, 'Visit booked online — ' + home.name + ', ' + when, [['Name', name], ['Phone', phone], ['Email', email], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email, '/admin/enquiries?tab=progress');
+  alert(req, res, 'Visit booked online — ' + home.name + ', ' + when, [['Name', name], ['Phone', phone], ['Email', email], ['Care needed', f.careType], ['Notes', f.notes ? 'Written in the form — read it in the staff hub' : '']], email, '/admin/enquiries?tab=progress', null, home);
   if (mailer.configured()) {
     const hubAuth = require('./hub/auth'), access = require('./hub/access');
     const staff = (await hubAuth.allUsers()).filter((u) => u.status === 'active' && u.email && access.can(u, 'enquiries', 'view') && access.covers(u, home.id));
@@ -681,7 +705,7 @@ app.get('/careers', wrap(async (req, res) => {
 
   res.render('careers', {
     title: 'Careers',
-    description: 'Care jobs at Venza Care UK homes' + (res.locals.townText ? ' in ' + res.locals.townText : '') + ' — carers, nurses, chefs and managers. Funded qualifications and real progression.',
+    description: 'Care jobs at Venza Care UK homes' + (res.locals.placeText ? ' in ' + res.locals.placeText : '') + ' — carers, nurses, chefs and managers. See open roles and apply online.',
     jobs,
     services,
     locations: await db.jobLocations(),
@@ -725,6 +749,7 @@ app.post('/careers/contact', wrap(async (req, res) => {
     });
   }
   f.home = (homes.find((h) => h.name === f.home) || {}).name || '';
+  f.topic = CAREERS_TOPICS.includes(f.topic) ? f.topic : 'General question';
   await db.addMessage({
     kind: 'enquiry',
     name,
@@ -770,7 +795,7 @@ app.post('/careers/:id/apply', cvUpload, wrap(async (req, res) => {
   const { name, email, phone, rightToWork, message } = req.body;
   const again = (error) => res.status(400).render('job', { title: job.title, job, form: req.body, error });
   const guard = await formCheck(req, res, 'apply', req.body);
-  if (guard === 'bot') return res.redirect(303, '/careers/' + encodeURIComponent(job.id) + '/applied');
+  if (guard === 'bot') return appliedRedirect(res, job);
   if (guard) return again(guard);
   if (req.fileTooBig) return again('Your CV is larger than ' + CV_MAX_MB + ' MB. Please attach a smaller file (saving it as a PDF usually helps), or send your application without it.');
   if (req.fileRejected) return again('We can’t accept that type of file for a CV. Please attach a PDF, Word (.doc or .docx), RTF, ODT or text file.');
@@ -795,13 +820,20 @@ app.post('/careers/:id/apply', cvUpload, wrap(async (req, res) => {
   });
   alert(req, res, 'New application: ' + job.title, [['Name', name], ['Email', email], ['Phone', phone], ['Right to work', rightToWork], ['CV', cv.filename ? 'Uploaded — open it in the staff hub' : 'None'], ['Message', message]], email, '/admin/applications?job=' + encodeURIComponent(job.id), res.locals.SITE.hrEmail);
 
-  res.redirect(303, '/careers/' + encodeURIComponent(job.id) + '/applied');
+  appliedRedirect(res, job);
 }));
 
-// Confirmation on its own address, so a refresh doesn't send the application again.
+// Confirmation on its own address, so a refresh doesn't send the application
+// again. Only someone who has just applied sees it; anyone else goes to the job.
+function appliedRedirect(res, job) {
+  res.cookie('vc_applied', job.id, { httpOnly: true, sameSite: 'lax', secure: IS_PROD, maxAge: 30 * 60 * 1000, path: '/careers' });
+  res.redirect(303, '/careers/' + encodeURIComponent(job.id) + '/applied');
+}
 app.get('/careers/:id/applied', wrap(async (req, res) => {
   const job = await db.job(req.params.id);
   if (!job) return notFound(res);
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)vc_applied=([^;]+)/);
+  if (!m || decodeURIComponent(m[1]) !== job.id) return res.redirect('/careers/' + encodeURIComponent(job.id));
   res.set('X-Robots-Tag', 'noindex');
   res.render('apply-success', { title: 'Application received', job });
 }));
@@ -809,7 +841,7 @@ app.get('/careers/:id/applied', wrap(async (req, res) => {
 // Contact
 async function contactLocals(extra) {
   return Object.assign(
-    { title: 'Contact us', sent: false, form: {}, callbackSent: false, cbForm: {}, error: '', errorFields: [], cbError: '', homes: await db.homes() },
+    { title: 'Contact us', description: 'Contact Venza Care UK: call us, send a message or ask for a callback about care at any of our homes.', sent: false, form: {}, callbackSent: false, cbForm: {}, error: '', errorFields: [], cbError: '', homes: await db.homes() },
     extra
   );
 }
@@ -847,6 +879,7 @@ async function formCheck(req, res, kind, f) {
   return '';
 }
 
+const CAREERS_TOPICS = ['General question', 'Register my interest', 'A job I applied for', 'Training & qualifications', 'Visa sponsorship'];
 const CONTACT_SUBJECTS = ['General enquiry', 'Arranging care', 'Arrange a visit', 'Careers'];
 const CALL_TIMES = ['Any time', 'Morning (8am–12pm)', 'Afternoon (12–5pm)', 'Evening (5–8pm)'];
 // "Please add your name and a valid email address."
@@ -872,7 +905,8 @@ app.post('/contact', wrap(async (req, res) => {
   // Only a real home's name is kept, so the enquiry reaches that home's staff.
   const home = (await db.homes()).find((h) => h.name === f.home);
   await db.addMessage({ name: f.name, email: f.email, phone: f.phone, subject, message: f.message, home: home ? home.name : '' });
-  alert(req, res, 'New enquiry: ' + subject + (home ? ' — ' + home.name : ''), [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Home', home ? home.name : 'Not chosen'], ['Message', 'Written in the form — read it in the staff hub']], f.email);
+  alert(req, res, 'New enquiry: ' + subject + (home ? ' — ' + home.name : ''), [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Home', home ? home.name : 'Not chosen'], ['Message', 'Written in the form — read it in the staff hub']], f.email,
+    subject === 'Careers' ? '/admin/enquiries' : null, subject === 'Careers' ? res.locals.SITE.hrEmail : null, subject === 'Careers' ? null : home);
   res.redirect(303, '/contact?sent=message#message-sent');
 }));
 
@@ -901,7 +935,7 @@ app.post('/callback', wrap(async (req, res) => {
     home,
     message: `Please call me back. Best time: ${time}.` + (home ? ` Home of interest: ${home}.` : ''),
   });
-  alert(req, res, 'Callback request: ' + f.name, [['Name', f.name], ['Phone', f.phone], ['Best time', time], ['Home', home || 'Not chosen']]);
+  alert(req, res, 'Callback request: ' + f.name, [['Name', f.name], ['Phone', f.phone], ['Best time', time], ['Home', home || 'Not chosen']], null, null, null, homeRec);
   res.redirect(303, '/contact?sent=callback#callback-sent');
 }));
 
@@ -920,7 +954,7 @@ async function professionalsLocals(req, res, extra) {
   const specialisms = [...new Set(homes.flatMap((h) => h.specialisms || []))].sort();
   return Object.assign({
     title: 'For professionals',
-    description: 'Refer someone to a Venza Care UK home. For hospital discharge teams, social workers, Continuing Healthcare teams and case managers — see each home’s specialist care and send a referral.',
+    description: 'Refer someone to a Venza Care UK home. For hospital discharge teams, social workers, CHC teams and case managers.',
     homes, specialisms, R: referrals.OPTIONS,
     sent: null, error: null, errors: {}, form: {},
     formToken: formguard.issue(req, res),
@@ -1049,16 +1083,16 @@ app.get('/api/health', wrap(async (req, res) => {
 }));
 
 // Legal / policy pages
-const LEGAL_UPDATED = '5 October 2026'; // change when the privacy, cookie or accessibility wording changes
+const LEGAL_UPDATED = '23 December 2026'; // change when the privacy, cookie or accessibility wording changes
 const RETENTION_DAYS = process.env.RETENTION_DAYS === undefined ? 365 : parseInt(process.env.RETENTION_DAYS, 10) || 0;
 app.get('/privacy', (req, res) => {
-  res.render('privacy', { title: 'Privacy policy', updated: LEGAL_UPDATED, retentionDays: RETENTION_DAYS, enquiryDays: db.enquiryRetentionDays() });
+  res.render('privacy', { title: 'Privacy policy', description: 'How Venza Care UK collects, uses and protects personal information, how long we keep it, and your rights.', updated: LEGAL_UPDATED, retentionDays: RETENTION_DAYS, enquiryDays: db.enquiryRetentionDays() });
 });
 app.get('/cookies', (req, res) => {
-  res.render('cookies', { title: 'Cookie policy', updated: LEGAL_UPDATED });
+  res.render('cookies', { title: 'Cookie policy', description: 'The few cookies and on-device settings the Venza Care UK website uses. No advertising or tracking cookies.', updated: LEGAL_UPDATED });
 });
 app.get('/accessibility', (req, res) => {
-  res.render('accessibility', { title: 'Accessibility statement', updated: LEGAL_UPDATED });
+  res.render('accessibility', { title: 'Accessibility statement', description: 'How accessible the Venza Care UK website is, and how to ask for information in another format.', updated: LEGAL_UPDATED });
 });
 
 /* =============================================================
@@ -1074,7 +1108,7 @@ async function buildKnowledge() {
   const lines = [];
   lines.push(`# ${S.name} — website information`);
   lines.push(`Phone: ${S.phone} | Email: ${S.email} | Head office: ${S.address}`);
-  lines.push(`Regions served: ${S.regions.join(', ')}. Phone lines open Mon–Sun, 8am–8pm.`);
+  lines.push(`Regions served: ${S.regions.join(', ')}.` + (S.phoneHours ? ` Phone lines open ${S.phoneHours}.` : ''));
 
   lines.push(`\n## Types of care we provide`);
   lines.push(`- Residential care: help with everyday things (washing, dressing, meals, medication) in a comfortable home, keeping independence.`);
@@ -1092,7 +1126,7 @@ async function buildKnowledge() {
       `- ${h.name} (${h.town}, ${h.postcode}, ${h.region}): ${h.beds} beds, ${cqc}. ` +
         (avail ? `Availability: ${avail}${d.availabilityNote ? ' — ' + d.availabilityNote : ''}. ` : '') +
         (d.managerName ? `Home manager: ${d.managerName}. ` : '') +
-        `Page: /care-homes/${h.id} — families can book a visit there instantly by picking a free time. ` +
+        `Page: /care-homes/${h.id} — families can arrange a visit there` + (visits.settingsFor(h).enabled ? ', or book one online by picking a free time. ' : ' by calling or sending the form. ') +
         `Care types: ${h.careTypes.join(', ')}. ` +
         (h.specialisms && h.specialisms.length ? `Specialist care: ${h.specialisms.join(', ')}. ` : '') +
         h.blurb

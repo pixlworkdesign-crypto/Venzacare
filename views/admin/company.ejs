@@ -27,6 +27,7 @@
     <div class="panel__body">
       <div class="grid-2">
         <div class="field"><label for="phone">Phone *</label><input id="phone" name="phone" type="tel" value="<%= form.phone %>" maxlength="30" required /></div>
+        <div class="field"><label for="phoneHours">Phone lines open</label><input id="phoneHours" name="phoneHours" value="<%= form.phoneHours || '' %>" maxlength="60" placeholder="e.g. Mon–Sun, 8am–8pm. Leave blank to hide." /></div>
         <div class="field"><label for="email">Email for enquiries *</label><input id="email" name="email" type="email" value="<%= form.email %>" maxlength="120" required /></div>
       </div>
       <div class="field" style="max-width:calc(50% - .5rem);min-width:16rem;"><label for="hrEmail">Email for job applicants</label><input id="hrEmail" name="hrEmail" type="email" value="<%= form.hrEmail || '' %>" maxlength="120" placeholder="Leave blank to use the enquiries email" /></div>

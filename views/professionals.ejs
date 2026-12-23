@@ -59,7 +59,7 @@
           <% if (sent.duplicate) { %>
           <strong>We already have this referral.</strong><br />It reached us earlier (reference <%= sent.ref %>), so there’s no need to send it again. Our admissions team will be in touch.
           <% } else { %>
-          <strong>Thank you — your referral has reached us.</strong><br />Your reference is <strong><%= sent.ref %></strong>. Our admissions team will contact you, usually within one working day. If it’s urgent, please also call us on <a href="tel:<%= SITE.phone.replace(/[^\d+]/g, '') %>"><%= SITE.phone %></a>.
+          <strong>Thank you — your referral has reached us.</strong><br />Your reference is <strong><%= sent.ref %></strong>. Our admissions team will contact you. If it’s urgent, please also call us on <a href="tel:<%= SITE.phone.replace(/[^\d+]/g, '') %>"><%= SITE.phone %></a>.
           <% } %>
         </div>
         <% } %>
@@ -165,7 +165,6 @@
 
           <div class="contact-form__foot">
             <button type="submit" class="btn btn--primary" id="referBtn">Send referral</button>
-            <span class="contact-form__note">Only our admissions team can see referrals, after signing in.</span>
           </div>
         </form>
       </div>
@@ -199,7 +198,7 @@
           <h4>What happens next</h4>
           <ol class="contact-next__list">
             <li><span>1</span>We match the referral to the home best able to meet the person’s needs.</li>
-            <li><span>2</span>Our admissions team calls you back, usually within one working day.</li>
+            <li><span>2</span>Our admissions team calls you back.</li>
             <li><span>3</span>We arrange an assessment and confirm whether we can offer a place.</li>
           </ol>
         </div>

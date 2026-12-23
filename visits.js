@@ -128,17 +128,32 @@ async function release(claimId) {
 }
 
 /* An .ics calendar file for the visit (UK local time). */
+// UK clock time → a UTC stamp (20261224T143000Z). Calendars that don't know
+// "Europe/London" (Outlook, some Android apps) then still show the right time.
+function utcStamp(date, time) {
+  const [y, mo, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  let guess = Date.UTC(y, mo - 1, d, h, mi);
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    guess += Date.UTC(y, mo - 1, d, h, mi) - shown;
+  }
+  return new Date(guess).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+}
+
 function calendarFile(home, date, time, siteName) {
   const stamp = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
-  const [h, m] = time.split(':').map(Number);
-  const end = String(h + 1).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  const startUtc = utcStamp(date, time);
+  const endUtc = new Date(Date.UTC(+startUtc.slice(0, 4), +startUtc.slice(4, 6) - 1, +startUtc.slice(6, 8), +startUtc.slice(9, 11) + 1, +startUtc.slice(11, 13))).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const esc = (s) => String(s).replace(/[,;\\]/g, (c) => '\\' + c);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Venza Care UK//Visit//EN', 'BEGIN:VEVENT',
     'UID:' + home.id + '-' + stamp(date, time) + '@venzacare',
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
-    'DTSTART;TZID=Europe/London:' + stamp(date, time),
-    'DTEND;TZID=Europe/London:' + stamp(date, end),
+    'DTSTART:' + startUtc,
+    'DTEND:' + endUtc,
     'SUMMARY:' + esc('Visit to ' + home.name),
     'LOCATION:' + esc(home.name + ', ' + homeAddress(home)),
     'DESCRIPTION:' + esc('Your visit to ' + home.name + ' (' + siteName + ').'),

@@ -15,11 +15,12 @@
       <p class="muted">Last updated: <%= updated %>.</p>
 
       <h2>1. Who we are</h2>
-      <p><%= SITE.legalName || SITE.name %> ("we", "us")<%= SITE.companyNumber ? ', a company registered in England and Wales (no. ' + SITE.companyNumber + ')' : '' %>, is the data controller for the personal information described here.<%= SITE.icoNumber ? ' We are registered with the Information Commissioner’s Office under number ' + SITE.icoNumber + '.' : '' %> Contact us at <a href="mailto:<%= SITE.email %>"><%= SITE.email %></a>, on <%= SITE.phone %>, or by post at <%= SITE.address %>.</p>
+      <p><%= SITE.legalName || SITE.name %> ("we", "us")<%= SITE.companyNumber ? ', a company registered in England and Wales (no. ' + SITE.companyNumber + '),' : '' %> is the data controller for the personal information described here.<%= SITE.icoNumber ? ' We are registered with the Information Commissioner’s Office under number ' + SITE.icoNumber + '.' : '' %> Contact us at <a href="mailto:<%= SITE.email %>"><%= SITE.email %></a>, on <%= SITE.phone %>, or by post at <%= SITE.address %>.</p>
 
       <h2>2. What we collect</h2>
       <ul>
         <li><strong>Enquiries, callback requests and visit bookings:</strong> your name, phone number and/or email, the home you’re interested in, the type of care, when suits you, and anything you write in your message. If you tell us about someone’s health or care needs, we hold that too.</li>
+        <li><strong>Professional referrals:</strong> if you’re a health or social care professional referring someone, your name, job title, organisation, work email and phone, and what you tell us about the care needed, how soon and where the person is now. We ask you not to include anything that identifies the person.</li>
         <li><strong>Job applications and careers questions:</strong> your name, contact details, the role, your answer about your right to work in the UK, your message and any CV you upload.</li>
         <li><strong>Residents and people we’re assessing:</strong> the health, care and next-of-kin information we need to assess and provide care. This is gathered in person, not through this website.</li>
         <li><strong>Our chat assistant:</strong> the questions you type into it (see section 6).</li>
@@ -31,6 +32,7 @@
       <h2>3. Why we use it, and our lawful basis</h2>
       <ul>
         <li><strong>Answering enquiries and arranging visits:</strong> our legitimate interest in helping people find care, and taking steps you’ve asked for before any contract. Health information you share is used to provide health and social care.</li>
+        <li><strong>Professional referrals:</strong> our legitimate interest in arranging care when a professional asks us to, with the person’s knowledge.</li>
         <li><strong>Recruitment:</strong> taking steps before a possible employment contract, and our legal duty to check the right to work in the UK.</li>
         <li><strong>Caring for residents:</strong> our contract with the resident or their funder, and the provision of health and social care, with the confidentiality that requires.</li>
         <li><strong>Running our staff hub:</strong> the employment relationship and our legitimate interest in running our homes. Staff photos are used only with the person’s consent, which they can withdraw at any time by removing the photo.</li>

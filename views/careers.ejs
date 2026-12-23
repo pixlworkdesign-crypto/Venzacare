@@ -5,13 +5,13 @@
     <span class="eyebrow hero__eyebrow">Venza Care UK Careers</span>
     <h1>Caring careers, close to home</h1>
     <% if (anyOpen) { %>
-    <p>We're hiring carers, nurses, chefs and managers across our care homes.</p>
+    <p>We’re hiring carers, nurses, chefs and managers across our care homes.</p>
     <div class="careers-hero__stats">
       <span><strong><%= openCount %></strong> open role<%= openCount === 1 ? '' : 's' %></span>
       <span><strong><%= locations.length %></strong> location<%= locations.length === 1 ? '' : 's' %></span>
     </div>
     <% } else { %>
-    <p>No roles are open right now. Send us your details and we'll be in touch.</p>
+    <p>No roles are open right now. Send us your details and we’ll be in touch.</p>
     <div class="careers-hero__cta"><a href="/careers/contact?topic=interest" class="btn btn--gold">Send us your details</a></div>
     <% } %>
   </div>
@@ -76,10 +76,10 @@
     <div class="empty-state">
       <% if (q || service || location) { %>
       <h3>No roles match your search</h3>
-      <p>Try clearing your filters, or <a href="/careers/contact?topic=interest">register your interest</a> and we'll be in touch when something suitable comes up.</p>
+      <p>Try clearing your filters, or <a href="/careers/contact?topic=interest">register your interest</a> and we’ll be in touch when something suitable comes up.</p>
       <% } else { %>
       <h3>No vacancies at the moment</h3>
-      <p>We're not advertising any roles right now, but that changes often. <a href="/careers/contact?topic=interest">Send us your details</a> and we'll get in touch as soon as something suitable comes up.</p>
+      <p>We’re not advertising any roles right now, but that changes often. <a href="/careers/contact?topic=interest">Send us your details</a> and we’ll get in touch as soon as something suitable comes up.</p>
       <% } %>
     </div>
     <% } %>
@@ -94,11 +94,10 @@
       <span class="eyebrow">Why join Venza Care</span>
       <h2 class="h2">More than a job</h2>
     </div>
-    <div class="care-grid">
+    <div class="care-grid care-grid--2">
       <% var perks=[
-        {t:'Funded qualifications',d:'We fund the Care Certificate and recognised Health &amp; Social Care Diplomas, plus NMC revalidation for our nurses.'},
-        {t:'Room to grow',d:'Clear routes into senior and leadership roles — and the support and mentoring to get there.'},
-        {t:'Supported from day one',d:'A proper induction, paid breaks, wellbeing support and a team that has your back on every shift.'}
+        {t:'Funded qualifications',d:'We fund the Care Certificate and recognised Health &amp; Social Care Diplomas.'},
+        {t:'Supported from day one',d:'A proper induction, paid breaks and wellbeing support.'}
       ]; perks.forEach(function(p){ %>
       <div class="care-card">
         <div class="care-card__body">

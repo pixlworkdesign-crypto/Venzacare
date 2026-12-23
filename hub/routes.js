@@ -649,6 +649,7 @@ module.exports = function mountHub(app, deps) {
       name: text(f.name, 80),
       legalName: text(f.legalName, 120),
       phone: text(f.phone, 30),
+      phoneHours: text(f.phoneHours, 60),
       email: email(f.email),
       hrEmail: email(f.hrEmail),
       address: addressLine(f.address),

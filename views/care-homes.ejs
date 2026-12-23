@@ -68,6 +68,7 @@
     </div>
 
     <p class="alert alert--error" id="locMsg" role="status" hidden></p>
+    <p class="search-note" id="searchNote" role="status" hidden></p>
     <div class="homes-grid">
       <% homes.forEach(function(h){ %><%- include('partials/home-card', { h: h, hidden: shownIds.indexOf(h.id) === -1 }) %><% }) %>
     </div>
@@ -118,6 +119,7 @@
     }
 
     var searchBtn = form ? form.querySelector('button[type="submit"]') : null;
+    var noteEl = document.getElementById('searchNote');
 
     function norm(s) { return (s || '').toString().toLowerCase().replace(/\s+/g, ''); }
     function haversine(aLat, aLng, bLat, bLng) {
@@ -194,18 +196,52 @@
         return tryUrl('https://api.postcodes.io/outcodes/' + encodeURIComponent(outcode));
       });
     }
+    // A town or area with no home in it: find the place (OS Open Names via
+    // postcodes.io), picking the same-named place closest to one of our homes.
+    function geocodePlace(q) {
+      return fetch('https://api.postcodes.io/places?q=' + encodeURIComponent(q) + '&limit=20')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var list = (d && d.result) || [], want = q.trim().toLowerCase(), best = null, bestScore = Infinity;
+          var pins = cards.map(function (c) { return [parseFloat(c.getAttribute('data-lat')), parseFloat(c.getAttribute('data-lng'))]; }).filter(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
+          list.forEach(function (p) {
+            if (typeof p.latitude !== 'number') return;
+            var near = pins.reduce(function (m, h) { return Math.min(m, haversine(p.latitude, p.longitude, h[0], h[1])); }, 1e6);
+            var score = near + (String(p.name_1 || '').toLowerCase() === want ? 0 : 1000);
+            if (score < bestScore) { bestScore = score; best = { lat: p.latitude, lng: p.longitude, name: p.name_1 }; }
+          });
+          return best;
+        }).catch(function () { return null; });
+    }
+    function note(text) { if (noteEl) { noteEl.textContent = text || ''; noteEl.hidden = !text; } }
+    function busy(on) {
+      if (!searchBtn) return;
+      if (on) { searchBtn._lbl = searchBtn.textContent; searchBtn.textContent = 'Searching…'; searchBtn.disabled = true; }
+      else { searchBtn.textContent = searchBtn._lbl || 'Search'; searchBtn.disabled = false; }
+    }
+    function nearest(pt, raw) {
+      var base = cards.filter(regionCareOk);
+      render(base); sortByPoint(pt.lat, pt.lng, base, 'Near ' + raw); if (clearBtn) clearBtn.style.display = '';
+    }
     function doSearch() {
       var raw = qEl ? qEl.value.trim() : '';
+      note('');
       if (raw && looksLikePostcode(raw)) {
-        var base = cards.filter(regionCareOk);
-        var lbl = searchBtn ? searchBtn.textContent : '';
-        if (searchBtn) { searchBtn.textContent = 'Searching…'; searchBtn.disabled = true; }
+        busy(true);
         geocodePostcode(raw).then(function (pt) {
-          if (searchBtn) { searchBtn.textContent = lbl || 'Search'; searchBtn.disabled = false; }
-          if (pt) { render(base); sortByPoint(pt.lat, pt.lng, base, 'Near ' + raw.toUpperCase()); if (clearBtn) clearBtn.style.display = ''; }
-          else { apply(); }
+          busy(false);
+          if (pt) return nearest(pt, raw.toUpperCase());
+          if (!apply().length) note('We couldn’t find the postcode “' + raw + '”. Please check it, or search by town.');
         });
-      } else { apply(); }
+      } else if (!apply().length && raw.length >= 3 && cards.filter(regionCareOk).length) {
+        busy(true);
+        geocodePlace(raw).then(function (pt) {
+          busy(false);
+          if (!pt) return note('We couldn’t find “' + raw + '”. Please check the spelling, or try a postcode.');
+          nearest(pt, pt.name);
+          note('We don’t have a home in ' + pt.name + '. These are our nearest homes.');
+        });
+      }
     }
 
     // Reflect any URL params (so shared links / the static preview filter correctly)

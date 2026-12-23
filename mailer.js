@@ -20,16 +20,24 @@ function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Company name, phone and website for the foot of every email (set from the
+// Company details on each request).
+let BRAND = { name: 'Venza Care UK', phone: '', url: '' };
+function setBrand(b) { BRAND = Object.assign({}, BRAND, b || {}); }
+
 // A plain, readable layout: a heading, paragraphs, and an optional button.
 function render({ heading, lines = [], button, link }) {
+  const foot = [BRAND.name, BRAND.phone, BRAND.url ? BRAND.url.replace(/^https?:\/\//, '') : ''].filter(Boolean);
   const html =
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1f302c;line-height:1.5">' +
     '<h2 style="color:#0d4f5c;font-size:20px">' + escapeHtml(heading) + '</h2>' +
     lines.map((l) => '<p>' + escapeHtml(l) + '</p>').join('') +
     (button ? '<p><a href="' + escapeHtml(button.url) + '" style="display:inline-block;background:#16808f;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">' + escapeHtml(button.label) + '</a></p><p style="font-size:13px;color:#5a6b66">Or copy this link: ' + escapeHtml(button.url) + '</p>' : '') +
     (link ? '<p>' + escapeHtml(link.text) + ' <a href="' + escapeHtml(link.url) + '" style="color:#16808f;font-weight:bold">' + escapeHtml(link.label) + '</a></p>' : '') +
-    '<p style="font-size:13px;color:#5a6b66">Venza Care UK</p></div>';
-  const text = [heading, ...lines, button ? button.label + ': ' + button.url : '', link ? link.text + ' ' + link.label + ': ' + link.url : ''].filter(Boolean).join('\n\n');
+    '<p style="font-size:13px;color:#5a6b66">' + escapeHtml(BRAND.name) +
+    (BRAND.phone ? ' · <a href="tel:' + escapeHtml(BRAND.phone.replace(/[^\d+]/g, '')) + '" style="color:#5a6b66">' + escapeHtml(BRAND.phone) + '</a>' : '') +
+    (BRAND.url ? ' · <a href="' + escapeHtml(BRAND.url) + '" style="color:#5a6b66">' + escapeHtml(BRAND.url.replace(/^https?:\/\//, '')) + '</a>' : '') + '</p></div>';
+  const text = [heading, ...lines, button ? button.label + ': ' + button.url : '', link ? link.text + ' ' + link.label + ': ' + link.url : '', foot.join(' · ')].filter(Boolean).join('\n\n');
   return { html, text };
 }
 
@@ -86,8 +94,9 @@ async function sendMany(recipients, message) {
    sign-in. Best effort: a failed email never fails the form. */
 function alertInbox(inbox, { subject, heading, rows, replyTo, link }) {
   const to = (process.env.ALERT_EMAIL || '').trim() || inbox;
-  const lines = (rows || []).filter((r) => r[1]).map((r) => r[0] + ': ' + r[1]);
+  const when = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const lines = (rows || []).concat([['Received', when]]).filter((r) => r[1]).map((r) => r[0] + ': ' + r[1]);
   return send({ to, subject, heading, lines, replyTo: replyTo || undefined, button: link }).catch(() => false);
 }
 
-module.exports = { configured, send, sendMany, alertInbox };
+module.exports = { configured, send, sendMany, alertInbox, setBrand };
