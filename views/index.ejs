@@ -8,9 +8,6 @@
    var quotes = [];
    homes.forEach(function (h) { approvedTestimonials(h).forEach(function (t) { quotes.push({ quote: t.quote, name: t.name, by: t.by, stars: parseInt(t.stars, 10) || 0, home: h.name }); }); });
    quotes = quotes.slice(0, 6);
-   var specCount = {};
-   homes.forEach(function (h) { (h.specialisms || []).forEach(function (x) { specCount[x] = (specCount[x] || 0) + 1; }); });
-   var specTop = Object.keys(specCount).sort(function (a, b) { return specCount[b] - specCount[a] || a.localeCompare(b); }).slice(0, 3).map(function (x) { return x.replace(/\s*\(.*\)$/, '').toLowerCase().replace(/parkinson/, 'Parkinson').replace(/\bcopd\b/, 'COPD'); });
    var heroQuote = quotes.filter(function (q) { return q.quote.length <= 220; })[0]; %>
 
 <div class="lp">
@@ -63,34 +60,7 @@
 
 
 
-<!-- WHAT WE STAND FOR: three plain promises we can back up -->
-<section class="lp-section" aria-labelledby="valuesTitle">
-  <div class="container">
-    <div class="lp-head lp-head--center">
-      <p class="lp-eyebrow">Our promise</p>
-      <h2 id="valuesTitle" class="lp-h2">Why families choose us</h2>
-    </div>
-    <ul class="lp-values">
-      <li class="lp-value">
-        <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40s-13-7.6-13-17a7.5 7.5 0 0 1 13-5.1A7.5 7.5 0 0 1 37 23c0 9.4-13 17-13 17Z"/><path d="M8 40h32"/></svg>
-        <h3>Every kind of care</h3>
-        <p>Residential, nursing, dementia, respite and end-of-life care across our homes.</p>
-      </li>
-      <% if (specTop.length) { %>
-      <li class="lp-value">
-        <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 15v18M15 24h18"/></svg>
-        <h3>Specialist support</h3>
-        <p>Including <%= specTop.join(', ').replace(/, ([^,]*)$/, ' and $1') %>.</p>
-      </li>
-      <% } %>
-      <li class="lp-value">
-        <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 9l16 13"/><path d="M12 19v21h24V19"/><path d="M21 40V29h6v11"/></svg>
-        <h3>See it for yourself</h3>
-        <p>Arrange a visit to meet the team.</p>
-      </li>
-    </ul>
-  </div>
-</section>
+
 
 <!-- OUR HOMES: photo cards in a scrolling row -->
 <section class="lp-section lp-section--tint" id="homes" aria-labelledby="homesTitle">
@@ -164,7 +134,6 @@
         <% var why = [
           { t: 'How do I know a home is good?', b: '<p>Read its latest CQC report, then visit.</p><p><a href="/cqc-ratings">See our CQC ratings</a></p>' },
           { t: 'What does care cost?', b: '<p>It depends on the care, the room and any council or NHS funding.</p><p><a href="/fees-and-funding">Fees and funding</a>' + (tel ? ' or call <a href="tel:' + tel + '">' + SITE.phone + '</a>' : '') + '</p>' },
-          { t: 'Can we visit first?', b: '<p>Yes. Call us or choose a home to arrange a visit.</p><p><a href="/care-homes">Choose a home to visit</a></p>' },
           { t: 'Working at Venza Care', b: '<p>' + (openCount ? 'We have ' + openCount + ' open role' + (openCount === 1 ? '' : 's') + ' across our homes right now.' : 'We’re always glad to hear from caring people, even when no roles are open.') + '</p><p><a href="/careers">' + (openCount ? 'See current jobs' : 'Careers at Venza Care') + '</a></p>' },
         ]; why.forEach(function (w, i) { %>
         <div class="accordion__item">
@@ -185,9 +154,9 @@
 </section>
 
 <!-- DARK BAND: families' own words when staff have approved some; otherwise an invitation -->
+<% if (quotes.length) { %>
 <section class="lp-band" aria-labelledby="bandTitle">
   <div class="container lp-band__in">
-    <% if (quotes.length) { %>
     <h2 id="bandTitle" class="sr-only">What families say</h2>
     <div class="lp-quotes" data-quotes>
       <% quotes.forEach(function (q, i) { %>
@@ -205,16 +174,9 @@
       </div>
       <% } %>
     </div>
-    <% } else { %>
-    <p class="lp-eyebrow lp-eyebrow--light">Visit us</p>
-    <h2 id="bandTitle" class="lp-h2">Come and see us</h2>
-    <p class="lp-hero__btns">
-      <a class="btn lp-btn lp-btn--light" href="/care-homes">Book a visit</a>
-      <% if (tel) { %><a class="btn lp-btn lp-btn--line" href="tel:<%= tel %>">Call <%= SITE.phone %></a><% } %>
-    </p>
-    <% } %>
   </div>
 </section>
+<% } %>
 
 <!-- ENQUIRY FORM: the same form as the Contact page -->
 <section class="lp-section lp-section--tint" id="enquire" aria-labelledby="enqTitle">
