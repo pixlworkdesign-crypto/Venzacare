@@ -42,7 +42,7 @@
               <a href="/admin/applications/<%= a.id %>/cv" target="_blank" rel="noopener" class="btn btn--sm btn--muted">Download</a>
             <% } else { %><span class="muted">—</span><% } %>
           </td>
-          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(a.appliedAt).toLocaleDateString('en-GB') %><br /><%= new Date(a.appliedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) %></td>
+          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= hubDate(a.appliedAt) %><br /><%= new Date(a.appliedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) %></td>
           <td data-label="Stage & notes" style="min-width:230px;">
             <% var cur = a.status || 'new'; %>
             <% if (canEdit) { %>
@@ -83,7 +83,7 @@
           <td data-label="From"><strong><%= m.name %></strong><div class="muted" style="font-size:.85rem;"><a href="mailto:<%= m.email %>"><%= m.email %></a><% if (m.phone) { %><br /><%= m.phone %><% } %></div></td>
           <td data-label="About"><%= m.subject.replace(/^Careers:\s*/, '') %><% if (m.home) { %><div class="muted" style="font-size:.85rem;"><%= m.home %></div><% } %></td>
           <td data-label="Message" style="max-width:46ch;"><%= m.message %></td>
-          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(m.createdAt).toLocaleDateString('en-GB') %></td>
+          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= hubDate(m.createdAt) %></td>
         </tr>
         <% }) %>
       </tbody>

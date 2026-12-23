@@ -49,7 +49,7 @@
 <% if (upcoming && upcoming.length) { %>
 <div class="hub-card" style="margin-top:1.25rem;">
   <div class="hub-card__head"><h2>Upcoming visits</h2><a class="btn btn--quiet btn--sm" href="/admin/enquiries?tab=progress">All enquiries</a></div>
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap"><table class="table table--stack">
     <tbody>
     <% upcoming.forEach(function (e) { %>
       <tr>
@@ -71,7 +71,7 @@
   <div class="hub-post">
     <h3><%= p.title %></h3>
     <p class="hub-post__body"><%= p.body.length > 280 ? p.body.slice(0, 280) + '…' : p.body %></p>
-    <p class="hint"><%= p.authorName %> · <%= new Date(p.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %> · <a href="/admin/noticeboard">Open</a></p>
+    <p class="hint"><%= p.authorName %> · <%= hubDate(p.createdAt) %> · <a href="/admin/noticeboard">Open</a></p>
   </div>
   <% }) %>
 </div>

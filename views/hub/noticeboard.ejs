@@ -44,7 +44,7 @@
     </div>
     <h3><%= p.title %></h3>
     <p class="hub-post__body"><%= p.body %></p>
-    <p class="hint"><%= p.authorName %> · <%= new Date(p.createdAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) %><% if (p.expiresOn) { %> · up until <%= new Date(p.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><% } %></p>
+    <p class="hint"><%= p.authorName %> · <%= hubDate(p.createdAt) %><% if (p.expiresOn) { %> · up until <%= new Date(p.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><% } %></p>
     <div class="hub-post__foot">
       <% if (p.mustRead) { %>
         <% if (canPost) { %>

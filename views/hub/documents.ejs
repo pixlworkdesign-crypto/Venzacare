@@ -31,12 +31,12 @@
   <% folders.forEach(function (folder) { var inFolder = docs.filter(function (d) { return d.folder === folder; }); if (!inFolder.length) return; %>
   <h2 class="hub-group"><%= folder %></h2>
   <div class="hub-card">
-    <div class="table-wrap"><table class="table">
+    <div class="table-wrap"><table class="table table--stack">
       <tbody>
       <% inFolder.forEach(function (d) { var v = d.versions[d.versions.length - 1]; %>
         <tr>
-          <td><strong><%= d.name %></strong><div class="hint">Version <%= v.version %> · updated <%= new Date(v.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %> by <%= v.uploadedBy %></div>
-            <% if (d.versions.length > 1) { %><details class="hub-mini"><summary>Earlier versions</summary><% d.versions.slice(0, -1).reverse().forEach(function (o) { %><a href="/admin/documents/<%= d.id %>/file?v=<%= o.version %>" target="_blank" rel="noopener">Version <%= o.version %> (<%= new Date(o.at).toLocaleDateString('en-GB') %>)</a><br /><% }) %></details><% } %>
+          <td><strong><%= d.name %></strong><div class="hint">Version <%= v.version %> · updated <%= hubDate(v.at) %> by <%= v.uploadedBy %></div>
+            <% if (d.versions.length > 1) { %><details class="hub-mini"><summary>Earlier versions</summary><% d.versions.slice(0, -1).reverse().forEach(function (o) { %><a href="/admin/documents/<%= d.id %>/file?v=<%= o.version %>" target="_blank" rel="noopener">Version <%= o.version %> (<%= hubDate(o.at) %>)</a><br /><% }) %></details><% } %>
           </td>
           <td><% if (d.visibleTo === 'managers') { %><span class="hub-chip">Managers only</span><% } %></td>
           <td>
@@ -80,7 +80,7 @@
   </details>
   <% } %>
   <div class="hub-card">
-    <div class="table-wrap"><table class="table">
+    <div class="table-wrap"><table class="table table--stack">
       <thead><tr><% if (seeOthers) { %><th>Person</th><% } %><th>Certificate</th><th>Expires</th><th>Status</th><th></th></tr></thead>
       <tbody>
       <% if (!certs.length) { %><tr><td colspan="5" class="muted">No certificates uploaded yet.</td></tr><% } %>
@@ -88,7 +88,7 @@
         <tr>
           <% if (seeOthers) { %><td><strong><%= owner ? owner.name : '—' %></strong><% if (owner) { %><div class="hint"><%= homesLabel(owner) %></div><% } %></td><% } %>
           <td><%= c.name %></td>
-          <td class="tabnum"><%= c.expiresOn ? new Date(c.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' %></td>
+          <td class="tabnum"><%= c.expiresOn ? hubDate(c.expiresOn) : '—' %></td>
           <td><span class="hub-pill <%= { expired: 'hub-pill--bad', soon: 'hub-pill--warn', ok: 'hub-pill--ok', none: 'hub-pill--plain' }[c.state.key] %>"><%= c.state.text %></span></td>
           <td><div class="row-actions">
             <a class="btn btn--sm btn--ghost" href="/admin/certificates/<%= c.id %>/file" target="_blank" rel="noopener">Open</a>

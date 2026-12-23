@@ -20,17 +20,17 @@
   <% if (!total) { %><div class="hub-empty"><p class="muted">No matches.</p></div><% } %>
   <% if (found.applications.length) { %>
   <div class="hub-card__body"><h3 style="margin:0 0 .5rem;">Job applications</h3>
-    <ul class="plain-list"><% found.applications.forEach(function (a) { %><li><strong><%= a.jobTitle %></strong> — <%= a.name %>, applied <%= new Date(a.appliedAt).toLocaleDateString('en-GB') %><%= a.cvFilename ? ', with CV' : '' %></li><% }) %></ul>
+    <ul class="plain-list"><% found.applications.forEach(function (a) { %><li><strong><%= a.jobTitle %></strong> — <%= a.name %>, applied <%= hubDate(a.appliedAt) %><%= a.cvFilename ? ', with CV' : '' %></li><% }) %></ul>
   </div>
   <% } %>
   <% if (found.messages.length) { %>
   <div class="hub-card__body"><h3 style="margin:0 0 .5rem;">Enquiries, callbacks and visits</h3>
-    <ul class="plain-list"><% found.messages.forEach(function (m) { %><li><strong><%= m.subject || 'Enquiry' %></strong> — <%= m.name %>, <%= new Date(m.createdAt).toLocaleDateString('en-GB') %></li><% }) %></ul>
+    <ul class="plain-list"><% found.messages.forEach(function (m) { %><li><strong><%= m.subject || 'Enquiry' %></strong> — <%= m.name %>, <%= hubDate(m.createdAt) %></li><% }) %></ul>
   </div>
   <% } %>
   <% if ((found.referrals || []).length) { %>
   <div class="hub-card__body"><h3 style="margin:0 0 .5rem;">Professional referrals they sent</h3>
-    <ul class="plain-list"><% found.referrals.forEach(function (r) { %><li><strong><%= r.ref %></strong> — <%= r.name %>, <%= r.organisation %>, <%= new Date(r.createdAt).toLocaleDateString('en-GB') %></li><% }) %></ul>
+    <ul class="plain-list"><% found.referrals.forEach(function (r) { %><li><strong><%= r.ref %></strong> — <%= r.name %>, <%= r.organisation %>, <%= hubDate(r.createdAt) %></li><% }) %></ul>
   </div>
   <% } %>
   <% if (total && canEdit) { %>

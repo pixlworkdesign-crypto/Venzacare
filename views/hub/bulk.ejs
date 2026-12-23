@@ -3,7 +3,7 @@
 <h1 class="hub-h1">Invite from a spreadsheet</h1>
 <% if (results) { var ok = results.filter(function (r) { return r.ok; }); %>
   <div class="hub-notice <%= ok.length ? 'hub-notice--ok' : 'hub-notice--warn' %>"><%= ok.length %> of <%= results.length %> invited.<%= ok.length && !mailOn ? ' Email isn’t set up, so pass each link on yourself.' : '' %></div>
-  <div class="hub-card"><div class="table-wrap"><table class="table">
+  <div class="hub-card"><div class="table-wrap"><table class="table table--stack">
     <thead><tr><th>Name</th><th>Email</th><th>Result</th><th>Link</th></tr></thead>
     <tbody><% results.forEach(function (r, i) { %><tr>
       <td><%= r.name || '—' %></td><td><%= r.email || '—' %></td>
@@ -14,7 +14,7 @@
   <p><a class="btn btn--ghost" href="/admin/people">Back to People</a></p>
 <% } else { %>
 <p class="muted">One per row: <strong>Name, Email, Home, Access level</strong></p>
-<div class="hub-card"><div class="table-wrap"><table class="table">
+<div class="hub-card"><div class="table-wrap"><table class="table table--stack">
   <thead><tr><th>Name</th><th>Email</th><th>Home</th><th>Access level</th></tr></thead>
   <tbody><tr><td>Jordan Smith</td><td>jordan@example.com</td><td><%= (hubHomes[0] || {}).name %></td><td>Carer / staff</td></tr><tr><td>Amira Hussain</td><td>amira@example.com</td><td><%= (hubHomes[1] || hubHomes[0] || {}).name %></td><td>Reception</td></tr></tbody>
 </table></div></div>
