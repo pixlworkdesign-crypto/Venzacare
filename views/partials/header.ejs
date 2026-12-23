@@ -35,8 +35,11 @@
      : /^\/contact/.test(currentPath) ? 'contact'
      : /^\/professionals/.test(currentPath) ? 'professionals'
      : 'garden');
-   var sitePhone = SITE.phone || '', siteTel = sitePhone.replace(/[^\d+]/g, ''); %>
-<body class="page" data-art="<%= art %>">
+   var sitePhone = SITE.phone || '', siteTel = sitePhone.replace(/[^\d+]/g, '');
+   /* Each page's banner photo: one of the site photos staff manage in the hub. */
+   var bannerKey = { find: 'hero', care: 'careResidential', advice: 'careDementia', about: 'about', careers: 'careers', contact: 'careNursing', professionals: 'careNursing', gate: 'about', garden: 'about' }[art] || 'about';
+   var bannerSrc = (typeof bannerPhoto !== 'undefined' && bannerPhoto) || siteImage(SITE, bannerKey); %>
+<body class="page" data-art="<%= art %>" style="--banner: url('<%= bannerSrc %>')">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="nav">
     <div class="nav__inner">
