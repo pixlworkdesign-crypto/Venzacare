@@ -7,11 +7,12 @@
   <title>Sign in · Venza Care staff hub</title>
   <link rel="stylesheet" href="<%= asset('/css/fonts-hub.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
+  <link rel="stylesheet" href="<%= asset('/css/hub.css') %>" />
 </head>
 <body>
   <div class="login-wrap">
     <div class="login-card">
-      <img src="/images/logo.png" alt="Venza Care" class="login-logo" />
+      <img src="/images/logo-256.webp" alt="Venza Care" class="login-logo" />
       <h1 style="text-align:center;font-size:1.5rem;margin:1rem 0 0.3rem;">Staff hub</h1>
 
       <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert--success" role="status"><%= notice %></div><% } %>

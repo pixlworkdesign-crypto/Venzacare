@@ -3,7 +3,7 @@
     <div class="container">
       <div class="footer__grid">
         <div>
-          <img src="/images/logo-white.png" alt="Venza Care UK" class="footer__logo" />
+          <img src="/images/logo-white-256.webp" alt="Venza Care UK" class="footer__logo" />
           <p style="max-width: 32ch; font-size: 0.92rem;">CQC-regulated care homes<%= areaText ? ' in ' + areaText : '' %> — <% var fc = careTypesOf(SITE).map(function (c) { return String(c.name || '').toLowerCase().replace(/ care$/, ''); }); %><%= fc.length > 1 ? fc.slice(0, -1).join(', ') + ' and ' + fc[fc.length - 1] : fc.join('') %> care.</p>
           <p style="font-size: 0.9rem;">
             <%= SITE.address %><br />

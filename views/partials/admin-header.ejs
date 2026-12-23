@@ -8,8 +8,9 @@
   <title><%= title %> · Venza Care staff hub</title>
   <link rel="stylesheet" href="<%= asset('/css/fonts-hub.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
+  <link rel="stylesheet" href="<%= asset('/css/hub.css') %>" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" href="/images/logo.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png" />
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
 </head>
@@ -48,12 +49,12 @@
 %>
   <a class="skip-link" href="#hub-main">Skip to main content</a>
   <div class="hub-top">
-    <a href="/admin" class="hub-top__brand"><img src="/images/logo-white.png" alt="Venza Care" /><span>Staff hub</span></a>
+    <a href="/admin" class="hub-top__brand"><img src="/images/logo-white-256.webp" alt="Venza Care" /><span>Staff hub</span></a>
     <button type="button" class="hub-menu" aria-controls="hubNav" aria-expanded="false">Menu<% var navTotal = navCounts.noticeboard + navCounts.enquiries + navCounts.recruitment + (navCounts.referrals || 0); if (navTotal) { %> <span class="hub-count"><%= navTotal %></span><% } %></button>
   </div>
   <div class="hub">
     <aside class="hub-nav" id="hubNav" aria-label="Staff hub">
-      <a href="/admin" class="hub-nav__brand"><img src="/images/logo-white.png" alt="Venza Care" /><span>Staff hub</span></a>
+      <a href="/admin" class="hub-nav__brand"><img src="/images/logo-white-256.webp" alt="Venza Care" /><span>Staff hub</span></a>
       <a href="/admin/account" class="hub-nav__who<%= currentPath === '/admin/account' ? ' is-on' : '' %>">
         <% if (me.photoKey) { %><img class="hub-avatar hub-avatar--img" src="/admin/staff-photo/<%= me.id %>" alt="" width="36" height="36" /><% } else { %><span class="hub-avatar"><%= initials %></span><% } %>
         <span><b><%= me.name %></b><small><%= me.title %><%= me.builtin ? '' : ' · ' + homesLabel(me) %></small></span>

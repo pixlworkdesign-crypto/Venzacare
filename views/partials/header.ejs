@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/site.css') %>" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" href="/images/logo.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png" />
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
 </head>
@@ -52,7 +52,7 @@
   <header class="nav">
     <div class="nav__inner">
       <a href="/" class="brand" aria-label="Venza Care UK home">
-        <img src="/images/logo.png" alt="Venza Care" class="brand__logo" />
+        <img src="/images/logo-256.webp" alt="Venza Care" class="brand__logo" />
       </a>
       <nav class="nav__links" id="navlinks">
         <a href="/care-homes" class="<%= (currentPath.startsWith('/care-homes') && !/\/team$/.test(currentPath)) || currentPath === '/compare' ? 'is-active' : '' %>">Find a Home</a>
