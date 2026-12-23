@@ -17,7 +17,7 @@
    var sections = [
      { title: 'At a glance', rows: [
        { label: 'Address', cell: function (h) { return esc(h.town) + '<span class="cmp-sub">' + esc(h.postcode) + '</span>'; } },
-       { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Inspected ' + esc(d.cqcRatedOn) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">' + (cqcLabel(h) === 'Not yet rated' ? 'CQC page' : 'CQC report') + '<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
+       { label: 'CQC rating', cell: function (h) { var d = h.details || {}; return '<span class="cqc-pill ' + cqcClass(h) + '">' + esc(cqcLabel(h)) + '</span>' + (d.cqcRatedOn ? '<span class="cmp-sub">Inspected ' + esc(cqcDate(d.cqcRatedOn)) + '</span>' : '') + '<a class="cmp-sub" href="' + esc(cqcReportUrl(h)) + '" target="_blank" rel="noopener">' + (cqcLabel(h) === 'Not yet rated' ? 'CQC page' : 'CQC report') + '<span class="sr-only"> for ' + esc(h.name) + ' (opens in a new tab)</span></a>'; } },
        { label: 'Beds', has: function (h) { return !!h.beds; }, cell: function (h) { return h.beds ? esc(h.beds) : unknown; } },
        { label: 'Room availability', has: function (h) { return !!availWords[(h.details || {}).availability]; }, missing: 'Not published yet. Please enquire.', cell: function (h) { var d = h.details || {}; return availWords[d.availability] ? esc(availWords[d.availability]) + (d.availabilityNote ? '<span class="cmp-sub">' + esc(d.availabilityNote) + '</span>' : '') : enquire; } },
      ] },
