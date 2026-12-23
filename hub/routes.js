@@ -377,10 +377,11 @@ module.exports = function mountHub(app, deps) {
           .slice(0, 8)
           .map((e) => Object.assign(e, { whenText: e.visitAt.length > 10 ? visits.whenLabel(e.visitAt.slice(0, 10), e.visitAt.slice(11, 16)) : visits.dayLabel(e.visitAt) }))
         : null,
-      pendingInvites: users.filter((u) => u.status === 'invited').length,
+      pendingInvites: users.filter((u) => u.status === 'invited' && coversPerson(me, u)).length,
       noRealOwner: me.builtin && !users.some((u) => u.preset === 'Site administrator' && u.status === 'active'),
       health: can(me, 'people', 'edit') ? await db.health() : null,
-      stats: can(me, 'activity', 'view') ? await visitorStats(req.query.days) : null,
+      // Visitor figures are for the whole website, so only whole-company users see them.
+      stats: can(me, 'activity', 'view') && me.homes === 'all' ? await visitorStats(req.query.days) : null,
     });
   }));
 

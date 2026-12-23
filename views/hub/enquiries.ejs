@@ -8,7 +8,7 @@
   <summary class="btn btn--ghost btn--sm">Download CSV</summary>
   <form method="get" action="/admin/enquiries.csv" class="hub-export__form">
     <div class="field"><label for="x-from">From</label><input id="x-from" name="from" type="date" value="<%= iso(new Date(y, m - 1, 1)) %>" /></div>
-    <div class="field"><label for="x-to">To</label><input id="x-to" name="to" type="date" value="<%= iso(new Date(y, m, 0)) %>" /></div>
+    <div class="field"><label for="x-to">To</label><input id="x-to" name="to" type="date" value="<%= iso(now) %>" /></div>
     <button class="btn btn--primary btn--sm">Download</button>
   </form>
 </details>

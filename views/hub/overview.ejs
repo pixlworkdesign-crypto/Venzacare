@@ -1,8 +1,8 @@
 <%- include('../partials/admin-header') %>
-<% var hour = new Date().getHours(); var greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'; %>
+<% var hour = parseInt(new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hour12: false }), 10) % 24; var greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'; %>
 <div class="hub-head">
   <div>
-    <h1 class="hub-h1"><%= greet %>, <%= me.name.split(' ')[0] %></h1>
+    <h1 class="hub-h1"><%= greet %><%= me.builtin ? '' : ', ' + me.name.split(' ')[0] %></h1>
   </div>
 </div>
 

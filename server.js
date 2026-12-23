@@ -640,6 +640,7 @@ app.get('/careers', wrap(async (req, res) => {
     services,
     locations: await db.jobLocations(),
     anyOpen: allOpen.length > 0,
+    openCount: allOpen.length,
     q: req.query.q || '',
     service,
     location,
@@ -826,7 +827,9 @@ app.post('/professionals/refer', wrap(async (req, res) => {
   if (guard) {
     return again({ form: referrals.clean(f, locals, res.locals.SITE).form, error: guard === 'expired'
       ? 'This page was open for a long time, so for security we couldn’t send it. Please check the details and press Send again.'
-      : 'Sorry, we couldn’t send that. Please check the details and press Send again.' });
+      : guard === 'too-fast'
+        ? 'That was sent a little too quickly for us to be sure it came from a person. Please wait a few seconds and press Send again.'
+        : 'We couldn’t check this form came from our website — this can happen if cookies are blocked. Please press Send again, or call us on ' + res.locals.SITE.phone + '.' });
   }
   const ip = formguard.ipKey(req);
   if (!formguard.allow('ref:' + ip, 20, 60 * 60 * 1000) || (await referrals.recentFrom(ip, 60 * 60 * 1000)) >= 5) {
