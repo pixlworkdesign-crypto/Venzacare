@@ -23,20 +23,36 @@
     var closeC = document.getElementById('callModalClose');
     var isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-    function openCall() {
+    var callOpener = null;
+    function openCall(from) {
       var tel = (numEl.getAttribute('href') || '').replace('tel:', '');
       if (qrEl) qrEl.src = '/qr/tel.svg?n=' + encodeURIComponent(tel);
+      callOpener = from || document.activeElement;
       callModal.classList.add('open');
       callModal.setAttribute('aria-hidden', 'false');
+      // Keyboard users land inside the pop-up, and stay there until it closes.
+      if (closeC) closeC.focus();
     }
     function closeCall() {
       callModal.classList.remove('open');
       callModal.setAttribute('aria-hidden', 'true');
+      if (callOpener && document.contains(callOpener)) callOpener.focus();
+      callOpener = null;
     }
     closeC && closeC.addEventListener('click', closeCall);
     callModal.addEventListener('click', function (e) { if (e.target === callModal) closeCall(); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && callModal.classList.contains('open')) closeCall();
+      if (!callModal.classList.contains('open')) return;
+      if (e.key === 'Escape') { closeCall(); return; }
+      if (e.key !== 'Tab') return;
+      var items = Array.prototype.filter.call(
+        callModal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        function (el) { return el.offsetParent !== null; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (!callModal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     copyBtn && copyBtn.addEventListener('click', function () {
       var t = (numEl.textContent || '').trim();
@@ -53,7 +69,7 @@
     if (!isTouch) {
       document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
         if (a.closest('.call-modal')) return;
-        a.addEventListener('click', function (e) { e.preventDefault(); openCall(); });
+        a.addEventListener('click', function (e) { e.preventDefault(); openCall(a); });
       });
     }
   }
@@ -62,15 +78,30 @@
   var toggle = document.querySelector('.nav-toggle');
   var links = document.getElementById('navlinks');
   if (toggle && links) {
-    toggle.addEventListener('click', function () {
-      var open = links.classList.toggle('open');
+    var setMenu = function (open) {
+      links.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // The open menu covers the page: stop the page behind it scrolling,
+      // and hide the floating call bar.
+      document.documentElement.classList.toggle('menu-open', open);
+    };
+    toggle.addEventListener('click', function () {
+      var open = !links.classList.contains('open');
+      setMenu(open);
+      // The links sit before the button in the page, so take keyboard users to them.
+      if (open) { var first = links.querySelector('a'); if (first) first.focus(); }
     });
     // Escape closes the menu and puts focus back on the button.
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && links.classList.contains('open')) {
-        links.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus();
-      }
+      if (e.key === 'Escape' && links.classList.contains('open')) { setMenu(false); toggle.focus(); }
+    });
+    // Tabbing out of the open menu closes it.
+    links.addEventListener('focusout', function (e) {
+      if (links.classList.contains('open') && e.relatedTarget && !links.contains(e.relatedTarget) && e.relatedTarget !== toggle) setMenu(false);
+    });
+    // Back to a wide screen: the menu isn't a pop-out any more.
+    window.addEventListener('resize', function () {
+      if (links.classList.contains('open') && getComputedStyle(toggle).display === 'none') setMenu(false);
     });
   }
 
@@ -153,6 +184,32 @@
     });
   }
 
+  /* ---------- Messages shown after sending a form ----------
+     A thank-you or error that's already in the page when it loads isn't read
+     out, and on a phone it can sit below the screen. Move focus to it, which
+     brings it into view and has screen readers read it. */
+  var landed = Array.prototype.filter.call(document.querySelectorAll('[data-focus-on-load]'), function (el) { return el.offsetParent !== null; })[0];
+  if (landed) {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () {
+      landed.focus({ preventScroll: true });
+      landed.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }, 60);
+  }
+
+  /* ---------- Home page section tabs: fade the edge that has more ---------- */
+  var tabList = document.querySelector('.home-tabs__list');
+  if (tabList) {
+    var syncFade = function () {
+      var max = tabList.scrollWidth - tabList.clientWidth;
+      tabList.classList.toggle('fade-l', tabList.scrollLeft > 4);
+      tabList.classList.toggle('fade-r', max > 4 && tabList.scrollLeft < max - 4);
+    };
+    syncFade();
+    tabList.addEventListener('scroll', syncFade, { passive: true });
+    window.addEventListener('resize', syncFade);
+  }
+
   /* ---------- Home gallery lightbox ---------- */
   var items = Array.prototype.slice.call(document.querySelectorAll('.gallery-item'));
   var lightbox = document.getElementById('lightbox');
@@ -188,6 +245,10 @@
 
     items.forEach(function (el, i) {
       el.addEventListener('click', function () { open(i); });
+    });
+    // "See all N photos" (phones show only the first few) opens the viewer.
+    document.querySelectorAll('[data-gallery-all]').forEach(function (b) {
+      b.addEventListener('click', function () { open(0); });
     });
     btnClose && btnClose.addEventListener('click', close);
     btnPrev && btnPrev.addEventListener('click', function () { show(current - 1); });
