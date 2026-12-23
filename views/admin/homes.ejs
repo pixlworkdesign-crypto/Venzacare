@@ -8,14 +8,15 @@
 </div>
 
 <div class="home-tiles">
-  <% homes.forEach(function(h){ var d = h.details;
+  <% var canOrder = hubCan('homes', 'edit') && me.homes === 'all' && homes.length > 1;
+     homes.forEach(function(h, i){ var d = h.details;
        var missing = [];
        if (!h.photo) missing.push('photos');
        if (!d.availability) missing.push('availability');
        if (!d.managerName) missing.push('manager');
        if (!d.cqcLocationId) missing.push('CQC ID');
        if (!d.address) missing.push('address'); %>
-  <div class="home-tile">
+  <div class="home-tile" id="tile-<%= h.id %>">
   <a class="home-tile__link" href="/admin/homes/<%= h.id %>/edit">
     <span class="home-tile__pic">
       <% if (h.photo) { %><img src="<%= photoSrc(h.photo) %>" alt="" loading="lazy" /><% } %>
@@ -28,6 +29,12 @@
   <form action="/admin/homes/<%= h.id %>/<%= d.archived ? 'restore' : 'archive' %>" method="post" class="home-tile__show" <%- d.archived ? '' : 'data-confirm="Take ' + h.name.replace(/"/g, '') + ' off the website?"' %>>
     <button type="submit" class="switch" role="switch" aria-checked="<%= d.archived ? 'false' : 'true' %>"><span class="switch__track" aria-hidden="true"></span>Show on website</button>
   </form>
+  <% } %>
+  <% if (canOrder) { %>
+  <div class="home-tile__order">
+    <form action="/admin/homes/<%= h.id %>/move" method="post"><input type="hidden" name="dir" value="up" /><button type="submit" class="btn btn--quiet btn--sm" <%= i === 0 ? 'disabled' : '' %> aria-label="Move <%= h.name %> earlier">↑ Earlier</button></form>
+    <form action="/admin/homes/<%= h.id %>/move" method="post"><input type="hidden" name="dir" value="down" /><button type="submit" class="btn btn--quiet btn--sm" <%= i === homes.length - 1 ? 'disabled' : '' %> aria-label="Move <%= h.name %> later">↓ Later</button></form>
+  </div>
   <% } %>
   </div>
   <% }) %>

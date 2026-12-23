@@ -22,6 +22,27 @@ function cqcReportUrl(home) {
   return id ? 'https://www.cqc.org.uk/location/' + encodeURIComponent(id) : 'https://www.cqc.org.uk/search/all?query=' + encodeURIComponent([home.name, home.postcode].filter(Boolean).join(' '));
 }
 
+/* The date of a home's latest CQC report. New entries are stored as
+   2026-03-12; older ones may be typed text such as "12 March 2026". */
+function cqcDateIso(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  // Only a full date ("12 March 2026", "March 12, 2026"), never a guessed day.
+  const m = t.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?,?\s+(\d{4})$/i) || t.match(/^([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/i);
+  if (!m) return '';
+  const day = /^\d/.test(m[1]) ? m[1] : m[2]; const mon = /^\d/.test(m[1]) ? m[2] : m[1];
+  const ms = Date.parse(day + ' ' + mon + ' ' + m[3]);
+  if (isNaN(ms)) return '';
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function cqcDate(v) {
+  const iso = cqcDateIso(v);
+  if (!iso) return String(v || '').trim();
+  return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
 /* A home's full postal address on one line: "12 Victoria Road, Worksop S80 2BJ". */
 function homeAddress(home) {
   const street = (home.details && home.details.address) || '';
@@ -334,7 +355,7 @@ function ldScript(obj) {
 }
 
 module.exports = {
-  CQC_RATINGS, cqcLabel, cqcClass, cqcReportUrl, homeAddress,
+  CQC_RATINGS, cqcLabel, cqcClass, cqcReportUrl, cqcDateIso, cqcDate, homeAddress,
   photoSrc, photoAbs, SITE_IMAGES, siteImage,
   DEFAULT_CARE_TYPES, DEFAULT_SPECIALIST_CARE, careTypesOf, careTypeNames, specialistCareOf, careImage,
   reviewSummary, approvedTestimonials,

@@ -184,7 +184,7 @@
     <div class="cols">
       <div class="panel cqc">
         <h3>Care Quality Commission</h3>
-        <p><b><%= cqcLabel(home) %></b><% if (d.cqcRatedOn) { %><br /><span class="legal">Latest report: <%= d.cqcRatedOn %></span><% } %></p>
+        <p><b><%= cqcLabel(home) %></b><% if (d.cqcRatedOn) { %><br /><span class="legal">Latest report: <%= cqcDate(d.cqcRatedOn) %></span><% } %></p>
         <p class="legal">Read the full report at <a href="<%= cqcReportUrl(home) %>"><%= cqcReportUrl(home).replace(/^https?:\/\//, '') %></a></p>
       </div>
       <div class="panel">

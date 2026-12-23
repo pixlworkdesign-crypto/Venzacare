@@ -304,7 +304,19 @@ module.exports = function mountHub(app, deps) {
     return deps.isOneOffVercelHost(host) ? host : null;
   }
 
-  async function issueLink(req, user, kind) {
+  // Who sent a link, as the email should name them.
+  function sender(req, by) {
+    const company = siteOf(req).name || 'Venza Care';
+    return by.builtin ? company : by.name + ' at ' + company;
+  }
+  const siteOf = (req) => (req.res && req.res.locals && req.res.locals.SITE) || {};
+  function inviteLine(req, user, by) {
+    const where = user.homes === 'all' ? 'all our homes' : homesLabel(user, (req.res && req.res.locals.hubHomes) || []);
+    const role = user.title || user.preset;
+    return (by ? sender(req, by) + ' has invited you' : 'You’ve been invited') + ' to the Venza Care staff hub as ' + role + ' for ' + where + '.';
+  }
+
+  async function issueLink(req, user, kind, by) {
     const token = auth.newToken();
     const link = { hash: auth.hashToken(token), expires: new Date(Date.now() + (kind === 'invite' ? 7 : 1) * 86400000).toISOString() };
     user[kind + 'Links'] = liveLinks(user, kind).concat(link).slice(-5); // keep the latest five
@@ -317,8 +329,10 @@ module.exports = function mountHub(app, deps) {
       subject: kind === 'invite' ? 'You’re invited to the Venza Care staff hub' : 'Reset your Venza Care staff hub password',
       heading: kind === 'invite' ? 'Welcome to the Venza Care staff hub' : 'Reset your password',
       lines: kind === 'invite'
-        ? ['Hi ' + user.name.split(' ')[0] + ',', 'You’ve been given access to the Venza Care staff hub, where you’ll find the noticeboard, policies and your training certificates.', 'Use the button below to set your password. The link works for 7 days.']
-        : ['Hi ' + user.name.split(' ')[0] + ',', 'Use the button below to choose a new password. The link works for 24 hours. If you didn’t ask for this, you can ignore this email.'],
+        ? ['Hi ' + user.name.split(' ')[0] + ',', inviteLine(req, user, by), 'Use the button below to set your password. The link works for 7 days.']
+        : ['Hi ' + user.name.split(' ')[0] + ',',
+          by ? sender(req, by) + ' sent you this link to choose a new password for the Venza Care staff hub. It works for 24 hours.'
+            : 'Use the button below to choose a new password. The link works for 24 hours. If you didn’t ask for this, you can ignore this email.'],
       button: { label: kind === 'invite' ? 'Set my password' : 'Choose a new password', url },
     });
     return { url, emailed: !!emailed };
@@ -863,7 +877,8 @@ module.exports = function mountHub(app, deps) {
         visitingHours: text(f.visitingHours, 120),
         address: addressLine(f.address),
         cqcLocationId: text(f.cqcLocationId, 30).replace(/[^0-9A-Za-z-]/g, ''),
-        cqcRatedOn: text(f.cqcRatedOn, 40),
+        // A picked date, or the old typed text if nothing new was picked.
+        cqcRatedOn: /^\d{4}-\d{2}-\d{2}$/.test(text(f.cqcRatedOn, 10)) ? text(f.cqcRatedOn, 10) : text(f.cqcRatedOnOld, 40),
         managerBio: text(f.managerBio, 800),
         carehomeUrl: checked('carehomeUrl', 'carehome.co.uk link (it must start https://www.carehome.co.uk/)', text(f.carehomeUrl, 300), (v) => /^https:\/\/(www\.)?carehome\.co\.uk\//.test(v)),
         googleUrl: checked('googleUrl', 'Google reviews link (it must be a Google Maps link starting https://)', text(f.googleUrl, 400), (v) => /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.page)\//.test(v)),
@@ -1010,6 +1025,23 @@ module.exports = function mountHub(app, deps) {
     await db.removeHome(home.id);
     await log(req.me, req.me.name + ' deleted the home ' + home.name);
     back(res, '/admin/homes', 'Deleted ' + home.name);
+  }));
+
+  // Change the order homes appear in on the website (whole-company editors).
+  app.post('/admin/homes/:id/move', need('homes', 'edit'), wrap(async (req, res) => {
+    if (req.me.homes !== 'all') return deny(res, 'Only people with access to all homes can change the order.');
+    const list = (await db.allHomes()).slice();
+    const i = list.findIndex((h) => h.id === req.params.id);
+    if (i < 0) return res.redirect('/admin/homes');
+    const j = req.body.dir === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= list.length) return back(res, '/admin/homes', 'Order unchanged');
+    [list[i], list[j]] = [list[j], list[i]];
+    // Number them all, so the order holds even where old homes shared a number.
+    for (let k = 0; k < list.length; k++) {
+      if (list[k].sortOrder !== k) await db.saveHome(Object.assign({}, list[k], { sortOrder: k }));
+    }
+    await log(req.me, req.me.name + ' moved ' + list[j].name + (req.body.dir === 'up' ? ' up' : ' down') + ' the list of homes');
+    res.redirect(303, '/admin/homes?done=' + encodeURIComponent('Moved ' + list[j].name + '. The website shows homes in this order.') + '#tile-' + list[j].id);
   }));
 
   for (const [action, archived] of [['archive', true], ['restore', false]]) {
@@ -1374,6 +1406,10 @@ module.exports = function mountHub(app, deps) {
       .filter((p) => postVisible(p, user) && (editor || postLive(p)))
       .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.createdAt) - new Date(a.createdAt));
   }
+  // Posts written with the emergency login are signed with the company name.
+  const signedAs = (me, SITE) => me.builtin ? ((SITE && SITE.name) || 'Venza Care') : me.name;
+  const shownAuthor = (p, SITE) => p.authorId === BUILTIN_OWNER.id ? ((SITE && SITE.name) || 'Venza Care') : p.authorName;
+  const canChangePost = (me, p) => me.homes === 'all' || p.authorId === me.id;
   function audienceLabel(a, homes) {
     if (!a || a.type === 'all') return 'Everyone';
     if (a.type === 'homes') return (a.homes || []).map((id) => (homes.find((h) => h.id === id) || { name: id }).name).join(', ');
@@ -1394,6 +1430,8 @@ module.exports = function mountHub(app, deps) {
         notSeen: audience.filter((u) => !readers.has(u.id)).map((u) => u.name),
         mine: readers.has(me.id),
         live: postLive(p),
+        author: shownAuthor(p, res.locals.SITE),
+        canChange: canChangePost(me, p),
       });
     });
     const myHomes = res.locals.hubHomes.filter((h) => !h.details.archived && covers(me, h.id));
@@ -1415,7 +1453,7 @@ module.exports = function mountHub(app, deps) {
     const id = db.uid('post');
     const post = {
       title, body, audience,
-      authorId: me.id, authorName: me.name,
+      authorId: me.id, authorName: signedAs(me, res.locals.SITE),
       pinned: !!f.pinned, mustRead: !!f.mustRead,
       expiresOn: /^\d{4}-\d{2}-\d{2}$/.test(f.expiresOn || '') ? f.expiresOn : '',
     };
@@ -1427,12 +1465,25 @@ module.exports = function mountHub(app, deps) {
       emailed = await mailer.sendMany(to, {
         subject: (post.mustRead ? 'Please read: ' : '') + title,
         heading: title,
-        lines: body.split(/\n+/).concat(['— ' + me.name]),
+        lines: body.split(/\n+/).concat(['— ' + signedAs(me, res.locals.SITE)]),
         button: { label: 'Open the noticeboard', url: siteUrl(req) + '/admin/noticeboard' },
       });
     }
     await log(me, me.name + ' posted “' + title + '” to ' + audienceLabel(audience, res.locals.hubHomes));
     back(res, '/admin/noticeboard', 'Posted' + (emailed ? ' and emailed to ' + emailed + (emailed === 1 ? ' person' : ' people') : ''));
+  }));
+
+  // Fix a post in place. Nobody is emailed again and read ticks are kept.
+  app.post('/admin/noticeboard/:id/edit', need('noticeboard', 'edit'), wrap(async (req, res) => {
+    const post = await db.records.get('posts', req.params.id);
+    if (!post || !postVisible(post, req.me)) return res.redirect('/admin/noticeboard');
+    if (!canChangePost(req.me, post)) return deny(res, 'You can only change posts you wrote.');
+    const title = text(req.body.title, 140), body = text(req.body.body, 5000);
+    if (!title || !body) return back(res, '/admin/noticeboard', 'Please check: a post needs a title and a message. Nothing was changed.');
+    const expiresOn = /^\d{4}-\d{2}-\d{2}$/.test(req.body.expiresOn || '') ? req.body.expiresOn : '';
+    await db.records.put('posts', post.id, Object.assign({}, post, { title, body, expiresOn, editedAt: new Date().toISOString(), editedBy: req.me.name }));
+    await log(req.me, req.me.name + ' edited the post “' + title + '”');
+    back(res, '/admin/noticeboard', 'Post updated. Nobody was emailed again.');
   }));
 
   app.post('/admin/noticeboard/:id/read', need(), wrap(async (req, res) => {
@@ -1454,7 +1505,7 @@ module.exports = function mountHub(app, deps) {
   app.post('/admin/noticeboard/:id/delete', need('noticeboard', 'edit'), wrap(async (req, res) => {
     const post = await db.records.get('posts', req.params.id);
     if (!post || !postVisible(post, req.me)) return res.redirect('/admin/noticeboard');
-    if (req.me.homes !== 'all' && post.authorId !== req.me.id) return deny(res, 'You can only remove posts you wrote.');
+    if (!canChangePost(req.me, post)) return deny(res, 'You can only remove posts you wrote.');
     await db.records.remove('posts', post.id);
     for (const r of (await db.records.list('post_reads')).filter((x) => x.postId === post.id)) await db.records.remove('post_reads', r.id);
     await log(req.me, req.me.name + ' removed the post “' + post.title + '”');
@@ -1508,6 +1559,20 @@ module.exports = function mountHub(app, deps) {
     back(res, '/admin/documents', 'Version ' + version + ' of “' + doc.name + '” uploaded. Earlier versions are kept.');
   }));
 
+  // Rename, move or re-share a document without losing its versions.
+  app.post('/admin/documents/:id/details', need('documents', 'edit'), wrap(async (req, res) => {
+    const doc = await db.records.get('documents', req.params.id);
+    if (!doc) return res.redirect('/admin/documents');
+    const name = text(req.body.name, 140);
+    if (!name) return back(res, '/admin/documents', 'Please check: a document needs a name. Nothing was changed.');
+    const folder = DOC_FOLDERS.includes(req.body.folder) ? req.body.folder : doc.folder;
+    const visibleTo = req.body.visibleTo === 'managers' ? 'managers' : 'everyone';
+    const was = doc.name;
+    await db.records.put('documents', doc.id, Object.assign({}, doc, { name, folder, visibleTo }));
+    await log(req.me, req.me.name + ' changed the details of “' + was + '”' + (was !== name ? ' (now “' + name + '”)' : ''));
+    back(res, '/admin/documents', 'Saved “' + name + '”');
+  }));
+
   app.post('/admin/documents/:id/delete', need('documents', 'edit'), wrap(async (req, res) => {
     const doc = await db.records.get('documents', req.params.id);
     if (!doc) return res.redirect('/admin/documents');
@@ -1547,16 +1612,18 @@ module.exports = function mountHub(app, deps) {
 
   app.post('/admin/certificates', need(), certUpload.single('file'), wrap(async (req, res) => {
     const me = req.me;
-    if (me.builtin) return back(res, '/admin/documents?tab=certificates', 'The emergency login has no profile to hold certificates');
+    // Come back to the person's page when the upload started there.
+    const to = /^[A-Za-z0-9_-]{3,60}$/.test(req.body.back || '') ? '/admin/people/' + req.body.back + '#certs' : '/admin/documents?tab=certificates';
+    if (me.builtin && (!req.body.userId || req.body.userId === me.id)) return back(res, to, 'Choose whose certificate this is');
     let forId = me.id;
     if (req.body.userId && req.body.userId !== me.id) {
       const target = await auth.getUser(req.body.userId);
       if (!target || !can(me, 'certificates', 'edit') || !coversPerson(me, target)) return deny(res, 'You can only upload certificates for people in your homes.');
       forId = target.id;
     }
-    if (!req.file) return back(res, '/admin/documents?tab=certificates', 'Choose a photo or PDF of the certificate');
+    if (!req.file) return back(res, to, 'Please check: choose a photo or PDF of the certificate. Nothing was uploaded.');
     const name = text(req.body.name, 120);
-    if (!name) return back(res, '/admin/documents?tab=certificates', 'Say which certificate this is');
+    if (!name) return back(res, to, 'Please check: say which certificate this is. Nothing was uploaded.');
     const saved = await storage.saveFile('certificates', req.file);
     const owner = await auth.getUser(forId);
     await db.records.put('certificates', db.uid('cert'), {
@@ -1565,7 +1632,7 @@ module.exports = function mountHub(app, deps) {
       key: saved.key, filename: saved.filename, uploadedBy: me.name,
     });
     await log(me, me.name + ' uploaded the certificate “' + name + '”' + (forId !== me.id ? ' for ' + owner.name : ''));
-    back(res, '/admin/documents?tab=certificates', 'Certificate added');
+    back(res, to, 'Certificate added' + (forId !== me.id ? ' for ' + owner.name : ''));
   }));
 
   async function scopedCert(req) {
@@ -1592,12 +1659,17 @@ module.exports = function mountHub(app, deps) {
 
   /* ---------- Staff directory ---------- */
   app.get('/admin/directory', need(), wrap(async (req, res) => {
+    // A phone number shows to everyone only if its owner chose that; managers
+    // for the person's homes (and the person) always see it.
+    const me = req.me;
+    const managerFor = (u) => (MANAGER_PRESETS.includes(me.preset) || me.builtin || can(me, 'people', 'view')) && coversPerson(me, u);
+    const dirEntry = (u) => (u.id === me.id || u.phoneInDirectory || managerFor(u)) ? u : Object.assign({}, u, { phone: '' });
     const users = (await auth.allUsers()).filter((u) => u.status !== 'invited').sort((a, b) => a.name.localeCompare(b.name));
     const homes = res.locals.hubHomes.filter((h) => !h.details.archived);
     const filter = text(req.query.home, 60) || 'everyone';
     const groups = [{ key: 'all', label: 'Head office' }].concat(homes.map((h) => ({ key: h.id, label: h.name })))
       .filter((g) => filter === 'everyone' || filter === g.key)
-      .map((g) => Object.assign(g, { people: users.filter((u) => (g.key === 'all' ? u.homes === 'all' : u.homes !== 'all' && u.homes.includes(g.key))) }))
+      .map((g) => Object.assign(g, { people: users.filter((u) => (g.key === 'all' ? u.homes === 'all' : u.homes !== 'all' && u.homes.includes(g.key))).map(dirEntry) }))
       .filter((g) => g.people.length);
     res.render('hub/directory', { title: 'Staff directory', groups, homes, filter });
   }));
@@ -1664,6 +1736,7 @@ module.exports = function mountHub(app, deps) {
     if (req.me.builtin) return back(res, '/admin/account', 'The emergency login can’t be edited');
     const me = await auth.getUser(req.me.id);
     me.phone = text(req.body.phone, 40);
+    me.phoneInDirectory = req.body.phoneInDirectory === '1';
     if (me.preset !== 'Carer / staff') me.title = text(req.body.title, 80) || me.title;
     await auth.saveUser(me);
     back(res, '/admin/account', 'Saved');
@@ -1736,7 +1809,7 @@ module.exports = function mountHub(app, deps) {
       perms: Object.assign({}, PRESETS[preset]), homes, status: 'invited', sessionVersion: 0, phone: '',
     };
     await auth.saveUser(user);
-    const link = await issueLink(req, user, 'invite');
+    const link = await issueLink(req, user, 'invite', req.me);
     return { user, link };
   }
 
@@ -1812,6 +1885,8 @@ module.exports = function mountHub(app, deps) {
       protect: await protection(req.me, p),
       grantOwner: canGrantOwner(req.me),
       canPhoto: can(req.me, 'photos', 'edit'),
+      canAddCert: can(req.me, 'certificates', 'edit') && coversPerson(req.me, p) && p.id !== req.me.id,
+      certTypes: CERT_TYPES.join(','),
     });
   }));
 
@@ -1875,7 +1950,7 @@ module.exports = function mountHub(app, deps) {
     const blocked = await protection(req.me, p);
     if (blocked) return back(res, '/admin/people/' + p.id, blocked);
     const kind = p.passwordHash ? 'reset' : 'invite';
-    const link = await issueLink(req, p, kind);
+    const link = await issueLink(req, p, kind, req.me);
     await log(req.me, req.me.name + (kind === 'invite' ? ' sent a new invite link to ' : ' sent a password reset link to ') + p.name);
     res.render('hub/link-issued', { title: kind === 'invite' ? 'New invite link' : 'Password reset link', person: p, link, kind, linkWarning: linkWarning(req) });
   }));

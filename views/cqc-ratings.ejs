@@ -16,7 +16,7 @@
         <div class="cqc-box__rating <%= cqcClass(h) %>">
           <span class="cqc-box__label">CQC overall rating</span>
           <strong><%= cqcLabel(h) %></strong>
-          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Report: <%= d.cqcRatedOn %></span><% } %>
+          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Report: <%= cqcDate(d.cqcRatedOn) %></span><% } %>
         </div>
         <div class="cqc-card__body">
           <h2 class="h2" style="font-size:1.35rem;margin:0 0 .25rem;"><a href="/care-homes/<%= h.id %>"><%= h.name %></a></h2>

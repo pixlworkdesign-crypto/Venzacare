@@ -97,3 +97,29 @@
     if (t.scrollWidth > t.clientWidth) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', 'Table (scrolls sideways)'); }
   });
 })();
+
+/* Home form: add another blank review row. */
+(function () {
+  var btn = document.querySelector('[data-add-review]');
+  var list = document.querySelector('.quotes');
+  if (!btn || !list) return;
+  btn.hidden = false;
+  btn.addEventListener('click', function () {
+    var rows = list.querySelectorAll('.quote-row');
+    var last = rows[rows.length - 1];
+    var n = 0;
+    rows.forEach(function (r) { var t = r.querySelector('textarea'); var k = t && +t.name.split('_')[1]; if (k >= n) n = k + 1; });
+    var row = last.cloneNode(true);
+    row.querySelectorAll('[name]').forEach(function (el) {
+      el.name = el.name.replace(/_\d+$/, '_' + n);
+      if (el.type === 'checkbox') el.checked = true;
+      else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else el.value = '';
+    });
+    var ta = row.querySelector('textarea');
+    ta.setAttribute('aria-label', 'Review ' + (n + 1));
+    ta.placeholder = 'The family’s words, e.g. The staff always make us feel welcome.';
+    list.appendChild(row);
+    ta.focus();
+  });
+})();
