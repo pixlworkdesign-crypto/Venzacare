@@ -19,7 +19,7 @@ function cqcClass(home) {
 }
 function cqcReportUrl(home) {
   const id = home.details && home.details.cqcLocationId;
-  return id ? 'https://www.cqc.org.uk/location/' + encodeURIComponent(id) : 'https://www.cqc.org.uk/search/services/care-homes?query=' + encodeURIComponent(home.name + ' ' + home.postcode);
+  return id ? 'https://www.cqc.org.uk/location/' + encodeURIComponent(id) : 'https://www.cqc.org.uk/search/all?query=' + encodeURIComponent([home.name, home.postcode].filter(Boolean).join(' '));
 }
 
 /* A home's full postal address on one line: "12 Victoria Road, Worksop S80 2BJ". */
