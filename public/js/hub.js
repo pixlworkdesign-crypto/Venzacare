@@ -92,6 +92,19 @@
     });
   }
 
+  // Tables that stack into cards on phones: each value gets its column name.
+  document.querySelectorAll('table.table--stack').forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    if (!heads.length) return;
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+      var i = 0;
+      Array.prototype.forEach.call(tr.children, function (td) {
+        if (heads[i] && !td.hasAttribute('data-label') && !td.hasAttribute('colspan')) td.setAttribute('data-label', heads[i]);
+        i += td.colSpan || 1;
+      });
+    });
+  });
+
   // Wide tables scroll sideways on phones; let keyboard users scroll them too.
   document.querySelectorAll('.table-wrap').forEach(function (t) {
     if (t.scrollWidth > t.clientWidth) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', 'Table (scrolls sideways)'); }

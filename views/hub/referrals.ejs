@@ -1,6 +1,6 @@
 <%- include('../partials/admin-header') %>
-<% function when(d) { return new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
-   var pill = { New: 'hub-pill--warn', 'In progress': 'hub-pill--info', Contacted: 'hub-pill--info', Completed: 'hub-pill--ok' }; %>
+<% function when(d) { return hubDateTime(d); }
+   var pill = { New: 'hub-pill--warn', 'In progress': 'hub-pill--info', Contacted: 'hub-pill--info', Completed: 'hub-pill--ok', 'Not going ahead': 'hub-pill--plain' }; %>
 
 <% if (!one) { %>
 <div class="hub-head"><div>
@@ -10,14 +10,14 @@
 <% if (emailWarning) { %><div class="alert alert--warn" role="status" style="margin-bottom:1rem;"><%= emailWarning %></div><% } %>
 
 <div class="hub-tabs" role="tablist">
-  <% [['new', 'New'], ['progress', 'In progress'], ['done', 'Completed']].forEach(function (t) { %>
+  <% [['new', 'New'], ['progress', 'In progress'], ['done', 'Finished']].forEach(function (t) { %>
   <a role="tab" href="/admin/referrals?tab=<%= t[0] %>" class="<%= tab === t[0] ? 'is-on' : '' %>" aria-selected="<%= tab === t[0] %>"><%= t[1] %> <span class="hub-chip"><%= counts[t[0]] %></span></a>
   <% }) %>
 </div>
 
 <div class="hub-card">
 <% if (!list.length) { %>
-  <div class="hub-empty"><p class="muted"><%= { new: 'No new referrals.', progress: 'No referrals in progress.', done: 'No completed referrals yet.' }[tab] %></p></div>
+  <div class="hub-empty"><p class="muted"><%= { new: 'No new referrals.', progress: 'No referrals in progress.', done: 'Nothing finished yet.' }[tab] %></p></div>
 <% } %>
 <% list.forEach(function (r) { %>
   <article class="hub-enq">

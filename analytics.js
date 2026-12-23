@@ -72,16 +72,24 @@ function track() {
       const from = source(req);
       const path = pageKey(req.path);
       const homeMatch = path.match(/^\/care-homes\/([a-z0-9-]+)$/);
-      await Promise.race([
-        update((rec) => {
-          rec.views++;
-          bump(rec.pages, path);
-          if (homeMatch) bump(rec.homes, homeMatch[1]);
-          if (!rec.visitors.includes(visitor)) { rec.visitors.push(visitor); bump(rec.devices, device(ua)); }
-          if (from) bump(rec.sources, from);
-        }),
-        new Promise((r) => setTimeout(r, 800)),
-      ]);
+      // Counted only when a real page is shown: missing pages, errors and
+      // redirects aren't page views.
+      const render = res.render;
+      res.render = function (view, opts, cb) {
+        const args = arguments;
+        res.render = render;
+        if (res.statusCode >= 400 || view === '404' || view === 'error') return render.apply(res, args);
+        Promise.race([
+          update((rec) => {
+            rec.views++;
+            bump(rec.pages, path);
+            if (homeMatch) bump(rec.homes, homeMatch[1]);
+            if (!rec.visitors.includes(visitor)) { rec.visitors.push(visitor); bump(rec.devices, device(ua)); }
+            if (from) bump(rec.sources, from);
+          }),
+          new Promise((r) => setTimeout(r, 800)),
+        ]).catch((err) => console.error('[stats]', err.message)).then(() => render.apply(res, args));
+      };
     } catch (err) {
       console.error('[stats]', err.message);
     }
@@ -109,8 +117,11 @@ async function summary(days) {
     const d = dayStr(n), r = all.find((x) => x.date === d);
     daily.push({ date: d, visitors: r ? r.visitors.length : 0, views: r ? r.views : 0 });
   }
+  // The comparison is only fair when stats were already being counted for
+  // the whole of the earlier period.
+  const first = all.reduce((m, r) => (!m || r.date < m ? r.date : m), '');
   return {
-    days, start, daily,
+    days, start, daily, prevComplete: !!first && first <= prevStart,
     visitors: inRange.reduce((n, r) => n + r.visitors.length, 0),
     prevVisitors: prev.reduce((n, r) => n + r.visitors.length, 0),
     views: inRange.reduce((n, r) => n + r.views, 0),

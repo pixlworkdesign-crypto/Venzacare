@@ -15,7 +15,7 @@ const db = require('./db');
 const mailer = require('./mailer');
 const formguard = require('./formguard');
 
-const STATUSES = ['New', 'In progress', 'Contacted', 'Completed'];
+const STATUSES = ['New', 'Contacted', 'In progress', 'Completed', 'Not going ahead'];
 const OPTIONS = {
   urgency: ['Urgent — ready for discharge now', 'Within a week', 'Within a month', 'Planning ahead'],
   contact: ['Phone', 'Email', 'Either'],

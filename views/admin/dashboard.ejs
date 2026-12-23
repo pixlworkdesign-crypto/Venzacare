@@ -5,7 +5,7 @@
 <div class="hub-card">
   <% if (jobs.length) { %>
   <div class="table-wrap">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>Role</th><th>Home</th><th>Status</th><th>Applications</th><th>Posted</th><th></th></tr></thead>
     <tbody>
       <% jobs.forEach(function(job){ var h = hubHomes.find(function (x) { return x.id === job.homeId; }); %>
@@ -22,7 +22,7 @@
           <% } else if (counts[job.id]) { var c = counts[job.id]; %><a href="/admin/applications?job=<%= job.id %>"><strong><%= c.total %></strong> application<%= c.total === 1 ? '' : 's' %></a><% if (c.fresh) { %> <span class="hub-chip"><%= c.fresh %> new</span><% } %>
           <% } else { %><span class="muted">0</span><% } %>
         </td>
-        <td class="muted" style="font-size:.85rem;"><%= new Date(job.postedAt).toLocaleDateString('en-GB') %></td>
+        <td class="muted" style="font-size:.85rem;"><%= hubDate(job.postedAt) %></td>
         <td>
           <% if (canEdit) { %>
           <div class="row-actions">
@@ -30,9 +30,11 @@
             <form action="/admin/jobs/<%= job.id %>/toggle" method="post" class="inline-form">
               <button class="btn btn--sm btn--muted"><%= job.status === 'open' ? 'Close' : 'Reopen' %></button>
             </form>
-            <form action="/admin/jobs/<%= job.id %>/delete" method="post" class="inline-form" data-confirm="Delete this vacancy and all its applications? This can’t be undone.">
+            <% if (!(counts[job.id] && counts[job.id].total)) { %>
+            <form action="/admin/jobs/<%= job.id %>/delete" method="post" class="inline-form" data-confirm="Delete this vacancy? This can’t be undone.">
               <button class="btn btn--sm btn--danger">Delete</button>
             </form>
+            <% } %>
           </div>
           <% } %>
         </td>

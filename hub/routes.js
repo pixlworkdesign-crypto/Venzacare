@@ -27,11 +27,16 @@ const { AREAS, PRESETS, PRESET_NAMES, MANAGER_PRESETS, LEVEL_WORDS, RANK, BUILTI
 const CQC_OPTIONS = ['Outstanding', 'Good', 'Requires improvement', 'Inadequate', 'Registered'];
 const STEPS = ['New', 'Called', 'Visit booked', 'Visited', 'Moved in'];
 const NEXT_STEP = { New: 'Called', Called: 'Visit booked', 'Visit booked': 'Visited', Visited: 'Moved in' };
+const PREV_STEP = { Called: 'New', Visited: 'Visit booked', 'Moved in': 'Visited' };
 const STEP_WORDS = { New: 'Needs a call', Called: 'Called', 'Visit booked': 'Visit booked', Visited: 'Visited', 'Moved in': 'Moved in', 'Not going ahead': 'Not going ahead' };
 const DOC_FOLDERS = ['Policies', 'Staff handbook', 'Forms', 'Training', 'Managers'];
 const DOC_TYPES = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.txt', '.rtf', '.jpg', '.jpeg', '.png'];
 const CERT_TYPES = ['.pdf', '.jpg', '.jpeg', '.png', '.heic', '.webp', '.doc', '.docx'];
 
+// One way of writing dates across the hub, always in UK time: "5 Mar 2026"
+// and "5 Mar 2026, 14:30".
+const ukDate = (v) => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }); };
+const ukDateTime = (v) => { const d = new Date(v); return isNaN(d) ? '' : ukDate(d) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); };
 const text = (v, max) => String(v == null ? '' : v).trim().slice(0, max || 500);
 // A typed-in address (one line or several) as a single line: "Flat 2, 12 Victoria Road".
 const addressLine = (v) => text(String(v == null ? '' : v).split(/[\r\n,]+/).map((s) => s.trim()).filter(Boolean).join(', '), 200);
@@ -200,6 +205,8 @@ module.exports = function mountHub(app, deps) {
       homesLabel: (u) => homesLabel(u, res.locals.hubHomes),
       hubHomes: await db.allHomes(),
       AREAS, PRESETS, PRESET_NAMES, LEVEL_WORDS, STEP_WORDS, STEPS,
+      hubDate: ukDate, hubDateTime: ukDateTime,
+      visitWhen: (v) => (String(v).length > 10 ? visits.whenLabel(v.slice(0, 10), v.slice(11, 16)) : visits.dayLabel(v)),
       mailOn: mailer.configured(),
       flash: req.query.done || '',
     });
@@ -434,7 +441,8 @@ module.exports = function mountHub(app, deps) {
   // they need whole-company access as well as "Website photos".
   const wholeCompany = (req, res, next) => (req.me && req.me.homes === 'all') ? next()
     : deny(res, 'This changes the whole website, so it’s only open to people with access to all homes.');
-  app.get('/admin/team', need('photos', 'edit'), (req, res) => res.redirect('/admin'));
+  // The Our team list now lives elsewhere; keep any saved message on the way.
+  app.get('/admin/team', need('photos', 'edit'), (req, res) => res.redirect('/admin' + (req.query.done ? '?done=' + encodeURIComponent(text(req.query.done, 300)) : '')));
 
   // Put someone from the staff directory on the page, at the end.
   app.post('/admin/team/from-directory', need('photos', 'edit'), wholeCompany, wrap(async (req, res) => {
@@ -802,6 +810,9 @@ module.exports = function mountHub(app, deps) {
       if (!name || !town) { results.push(Object.assign(row, { error: 'Needs a name and a town' })); continue; }
       const same = existing.find((h) => h.name.toLowerCase() === name.toLowerCase() && String(h.postcode || '').replace(/\s/g, '') === postcode.replace(/\s/g, ''));
       if (same) { results.push(Object.assign(row, { skipped: true, id: same.id })); continue; }
+      // Two homes with the same name would confuse families and the hub.
+      const clash = existing.find((h) => h.name.trim().toLowerCase() === name.toLowerCase());
+      if (clash) { results.push(Object.assign(row, { error: 'Another home is already called ' + clash.name + '. Give this one a different name.' })); continue; }
 
       const dropped = [];
       const rating = get('cqc', 40).toLowerCase();
@@ -1045,13 +1056,22 @@ module.exports = function mountHub(app, deps) {
     res.redirect(303, '/admin/homes?done=' + encodeURIComponent('Moved ' + list[j].name + '. The website shows homes in this order.') + '#tile-' + list[j].id);
   }));
 
+  const missingList = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]);
   for (const [action, archived] of [['archive', true], ['restore', false]]) {
     app.post('/admin/homes/:id/' + action, need('homes', 'edit'), wrap(async (req, res) => {
       const home = await db.anyHome(req.params.id);
       if (!home || !covers(req.me, home.id)) return res.redirect('/admin/homes');
+      const to = req.body.back === 'edit' ? '/admin/homes/' + home.id + '/edit' : '/admin/homes';
+      // A home only goes live once families have something to see.
+      if (!archived) {
+        const missing = [];
+        if (!String(home.blurb || '').trim()) missing.push('a short description');
+        if (!home.photo && !(home.gallery || []).length) missing.push('a photo');
+        if (!(home.careTypes || []).length) missing.push('the types of care it offers');
+        if (missing.length) return back(res, '/admin/homes/' + home.id + '/edit', 'Please check: ' + home.name + ' can’t go live yet. Add ' + missingList(missing) + ' first.');
+      }
       await db.saveHome(Object.assign({}, home, { details: Object.assign({}, home.details, { archived }) }));
       await log(req.me, req.me.name + (archived ? ' archived ' + home.name + ' (hidden from the website)' : ' made ' + home.name + ' live on the website'));
-      const to = req.body.back === 'edit' ? '/admin/homes/' + home.id + '/edit' : '/admin/homes';
       back(res, to, archived ? home.name + ' is now a draft.' : home.name + ' is live on the website.');
     }));
   }
@@ -1093,7 +1113,7 @@ module.exports = function mountHub(app, deps) {
       return false;
     });
   }
-  const refGroup = (r) => (r.status === 'Completed' ? 'done' : r.status === 'New' ? 'new' : 'progress');
+  const refGroup = (r) => (['Completed', 'Not going ahead'].includes(r.status) ? 'done' : r.status === 'New' ? 'new' : 'progress');
 
   app.get('/admin/referrals', need('referrals', 'view'), wrap(async (req, res) => {
     const tab = ['new', 'progress', 'done'].includes(req.query.tab) ? req.query.tab : 'new';
@@ -1130,17 +1150,33 @@ module.exports = function mountHub(app, deps) {
 
   app.get('/admin/messages', (req, res) => res.redirect('/admin/enquiries'));
 
+  const ENQ_PAGE = 25;
   app.get('/admin/enquiries', need('enquiries', 'view'), wrap(async (req, res) => {
     const tab = ['todo', 'progress', 'done'].includes(req.query.tab) ? req.query.tab : 'todo';
-    const all = await enquiryList(req.me);
+    const q = text(req.query.q, 80);
+    const homeId = text(req.query.home, 80);
+    const homes = (await db.allHomes()).filter((h) => covers(req.me, h.id));
+    const home = homes.find((h) => h.id === homeId);
+    // Search by name, email, phone or what they wrote; and/or one home.
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const digits = q.replace(/\D/g, '');
+    const all = (await enquiryList(req.me)).filter((e) => {
+      if (home && e.homeId !== home.id) return false;
+      if (!words.length) return true;
+      const hay = [e.name, e.email, e.subject, e.message, e.note, e.home].join(' ').toLowerCase();
+      return words.every((w) => hay.includes(w)) || (digits.length >= 4 && String(e.phone || '').replace(/\D/g, '').includes(digits));
+    });
     const counts = { todo: 0, progress: 0, done: 0 };
     all.forEach((e) => counts[enqGroup(e)]++);
+    const inTab = all.filter((e) => enqGroup(e) === tab);
+    const pages = Math.max(1, Math.ceil(inTab.length / ENQ_PAGE));
+    const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
     res.render('hub/enquiries', {
       title: 'Enquiries',
-      tab, counts,
-      list: all.filter((e) => enqGroup(e) === tab),
+      tab, counts, q, homeId: home ? home.id : '', homes, page, pages, total: inTab.length,
+      list: inTab.slice((page - 1) * ENQ_PAGE, page * ENQ_PAGE),
       canEdit: can(req.me, 'enquiries', 'edit'),
-      NEXT_STEP,
+      NEXT_STEP, PREV_STEP,
       dayMs: 86400000,
     });
   }));
@@ -1156,11 +1192,18 @@ module.exports = function mountHub(app, deps) {
     const action = req.body.action;
     let stage = e.stage;
     if (action === 'next' && NEXT_STEP[e.stage]) stage = NEXT_STEP[e.stage];
+    else if (action === 'back' && PREV_STEP[e.stage]) stage = PREV_STEP[e.stage] === 'Visit booked' && !e.visitAt ? 'Called' : PREV_STEP[e.stage];
     else if (action === 'stop') stage = 'Not going ahead';
     else if (action === 'reopen') stage = 'New';
     else if (action === 'cancelvisit' && e.stage === 'Visit booked') stage = 'Called';
-    if (stage === 'Visit booked') return res.redirect('/admin/enquiries/' + e.id + '/book');
-    const note = text(req.body.note, 500) || (stage === 'Called' ? 'Called by ' + req.me.name + '.' : e.note);
+    if (stage === 'Visit booked' && action !== 'back') return res.redirect('/admin/enquiries/' + e.id + '/book');
+    // Undoing "I've called them" also removes the automatic "Called by …" note.
+    const keptNote = action === 'back' && /^Called by [^.]+\.$/.test(e.note || '') ? '' : e.note;
+    const note = text(req.body.note, 500) || (stage === 'Called' && action === 'next' ? 'Called by ' + req.me.name + '.' : keptNote);
+    // Back to the list they were working on, not wherever the family moved to.
+    const fromTab = ['todo', 'progress', 'done'].includes(req.body.tab) ? req.body.tab : enqGroup(e);
+    const tabWords = { todo: 'Need a call', progress: 'In progress', done: 'Finished' };
+    const moved = (st) => (enqGroup({ stage: st }) !== fromTab ? ' — now under ' + tabWords[enqGroup({ stage: st })] + '.' : '');
     const patch = { stage, note };
     // Cancelling or reopening frees the visit slot for someone else.
     if (e.claimId && (stage === 'Not going ahead' || stage === 'New' || action === 'cancelvisit')) {
@@ -1172,11 +1215,11 @@ module.exports = function mountHub(app, deps) {
       patch.note = text(req.body.note, 500) || 'Visit cancelled by ' + req.me.name + '.';
       await saveProgress(req.me, e, patch);
       await log(req.me, req.me.name + ' cancelled the visit for ' + e.name);
-      return back(res, '/admin/enquiries?tab=progress', e.name + ': visit cancelled. The time is free again — call them to rearrange.');
+      return back(res, '/admin/enquiries?tab=' + fromTab, e.name + ': visit cancelled. The time is free again — call them to rearrange.');
     }
     await saveProgress(req.me, e, patch);
     await log(req.me, req.me.name + ' moved ' + e.name + ' from “' + STEP_WORDS[e.stage] + '” to “' + STEP_WORDS[stage] + '”');
-    back(res, '/admin/enquiries?tab=' + enqGroup({ stage }), e.name + ': ' + STEP_WORDS[stage]);
+    back(res, '/admin/enquiries?tab=' + fromTab, e.name + ': ' + (action === 'back' ? 'back to “' + STEP_WORDS[stage] + '”' : STEP_WORDS[stage]) + moved(stage));
   }));
 
   app.post('/admin/enquiries/:id/note', need('enquiries', 'edit'), wrap(async (req, res) => {
@@ -1335,17 +1378,23 @@ module.exports = function mountHub(app, deps) {
   app.post('/admin/jobs/:id/toggle', need('jobs', 'edit'), wrap(async (req, res) => {
     const job = await scopedJob(req);
     if (!job) return res.redirect('/admin/jobs');
+    // Read before toggling: the file database changes the same object.
+    const wasOpen = job.status === 'open', title = job.title;
     await db.toggleJob(job.id);
-    await log(req.me, req.me.name + (job.status === 'open' ? ' closed' : ' reopened') + ' the job “' + job.title + '”');
-    back(res, '/admin/jobs', job.status === 'open' ? 'Job closed' : 'Job reopened');
+    await log(req.me, req.me.name + (wasOpen ? ' closed' : ' reopened') + ' the job “' + title + '”');
+    back(res, '/admin/jobs', wasOpen ? title + ' is closed and no longer on the website.' : title + ' is open again and back on the website.');
   }));
 
   app.post('/admin/jobs/:id/delete', need('jobs', 'edit'), wrap(async (req, res) => {
     const job = await scopedJob(req);
     if (!job) return res.redirect('/admin/jobs');
+    // Deleting a job would take its applications with it, including people
+    // who were hired, so it's only allowed once it has none.
+    const apps = (await db.applications(job.id)).length;
+    if (apps) return back(res, '/admin/jobs', 'Please check: ' + job.title + ' has ' + apps + ' application' + (apps === 1 ? '' : 's') + ', so it can’t be deleted. Close it instead: it comes off the website and the applications are kept.');
     await db.deleteJob(job.id);
-    await log(req.me, req.me.name + ' deleted the job “' + job.title + '” and its applications');
-    back(res, '/admin/jobs', 'Job deleted');
+    await log(req.me, req.me.name + ' deleted the job “' + job.title + '”');
+    back(res, '/admin/jobs', 'Deleted ' + job.title + '.');
   }));
 
   app.get('/admin/applications', need('applications', 'view'), wrap(async (req, res) => {
@@ -2089,7 +2138,7 @@ module.exports = function mountHub(app, deps) {
       id: h.id, name: h.name, town: h.town, views: s.homes[h.id] || 0,
       enquiries: enq.filter((e) => e.homeId === h.id).length,
       visits: enq.filter((e) => e.homeId === h.id && (e.kind === 'visit' || e.online)).length,
-    })).filter((h) => h.views || h.enquiries).sort((a, b) => b.views - a.views);
+    })).sort((a, b) => b.views - a.views || b.enquiries - a.enquiries || a.name.localeCompare(b.name));
     const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n);
     analytics.tidy().catch(() => {});
     return { s, enquiries: enq.length, homes, top };
@@ -2116,7 +2165,7 @@ module.exports = function mountHub(app, deps) {
       (!/^\d{4}-\d{2}-\d{2}$/.test(f.from) || dayOf(e.at) >= f.from) &&
       (!/^\d{4}-\d{2}-\d{2}$/.test(f.to) || dayOf(e.at) <= f.to));
     if (req.query.format === 'csv') {
-      return sendCsv(res, 'activity-log.csv', [['When', 'Who', 'What']].concat(entries.map((e) => [new Date(e.at).toLocaleString('en-GB'), e.actorName, e.text])));
+      return sendCsv(res, 'activity-log.csv', [['When', 'Who', 'What']].concat(entries.map((e) => [ukDateTime(e.at), e.actorName, e.text])));
     }
     res.render('hub/activity', { title: 'Activity log', entries: entries.slice(0, 500), total: entries.length, people, homes, f });
   }));
@@ -2131,9 +2180,9 @@ module.exports = function mountHub(app, deps) {
     const kind = { visit: 'Visit request', callback: 'Call back', enquiry: 'Message' };
     const rows = [['Received', 'Name', 'Phone', 'Email', 'Home', 'Type', 'Subject', 'Message', 'Best time', 'Stage', 'Visit', 'Booked online', 'Note', 'Last updated']]
       .concat(list.map((e) => [
-        new Date(e.createdAt).toLocaleString('en-GB'), e.name, e.phone, e.email, e.home, e.subject === 'Professional referral' ? 'Professional referral' : kind[e.kind] || 'Message', e.subject, e.message, e.bestTime,
-        e.stage, e.visitAt ? new Date(e.visitAt).toLocaleString('en-GB') : '', e.online ? 'Yes' : '', e.note,
-        e.stageUpdatedAt ? new Date(e.stageUpdatedAt).toLocaleString('en-GB') : '',
+        ukDateTime(e.createdAt), e.name, e.phone, e.email, e.home, e.subject === 'Professional referral' ? 'Professional referral' : kind[e.kind] || 'Message', e.subject, e.message, e.bestTime,
+        STEP_WORDS[e.stage] || e.stage, e.visitAt ? (e.visitAt.length > 10 ? ukDateTime(e.visitAt) : ukDate(e.visitAt + 'T12:00')) : '', e.online ? 'Yes' : '', e.note,
+        e.stageUpdatedAt ? ukDateTime(e.stageUpdatedAt) : '',
       ]));
     await log(req.me, req.me.name + ' downloaded ' + list.length + ' enquir' + (list.length === 1 ? 'y' : 'ies') + (from || to ? ' (' + (from || '…') + ' to ' + (to || '…') + ')' : ''));
     sendCsv(res, 'enquiries' + (from ? '-' + from : '') + (to ? '-to-' + to : '') + '.csv', rows);

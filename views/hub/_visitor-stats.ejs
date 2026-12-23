@@ -1,7 +1,8 @@
 <% var s = stats.s, enquiries = stats.enquiries, homes = stats.homes, top = stats.top;
    var fmt = function (n) { return Number(n).toLocaleString('en-GB'); };
-   var change = s.prevVisitors ? Math.round((s.visitors - s.prevVisitors) / s.prevVisitors * 100) : null;
-   var conv = s.visitors ? (enquiries / s.visitors * 100).toFixed(1) : '0.0';
+   /* Only compare with a full earlier period that had enough visitors to mean something. */
+   var change = s.prevComplete && s.prevVisitors >= 20 ? Math.round((s.visitors - s.prevVisitors) / s.prevVisitors * 100) : null;
+   var conv = s.visitors >= 20 ? Math.min(100, enquiries / s.visitors * 100).toFixed(1) + '%' : '–';
    var sources = top(s.sources, 8), srcTotal = sources.reduce(function (n, x) { return n + x[1]; }, 0);
    var devs = top(s.devices, 3), devTotal = devs.reduce(function (n, x) { return n + x[1]; }, 0);
    var pageNames = { '/': 'Homepage', '/care-homes': 'Find a home', '/our-care': 'Our care', '/faqs': 'FAQs', '/careers': 'Careers', '/contact': 'Contact', '/compare': 'Compare homes', '/cqc-ratings': 'CQC ratings', '/our-team': 'Our team' };
@@ -24,10 +25,10 @@
 </div>
 
 <div class="vs-tiles">
-  <div class="hub-card vs-tile"><span>Visitors</span><b><%= fmt(s.visitors) %></b><% if (change !== null) { %><em class="<%= change >= 0 ? 'up' : 'down' %>"><%= change >= 0 ? '▲' : '▼' %> <%= Math.abs(change) %>%</em><% } %></div>
+  <div class="hub-card vs-tile"><span>Visitors</span><b><%= fmt(s.visitors) %></b><% if (change !== null) { %><em class="<%= change > 0 ? 'up' : change < 0 ? 'down' : '' %>"><%= change === 0 ? 'Same as the ' + s.days + ' days before' : (change > 0 ? '▲ ' : '▼ ') + Math.abs(change) + '% on the ' + s.days + ' days before' %></em><% } %></div>
   <div class="hub-card vs-tile"><span>Page views</span><b><%= fmt(s.views) %></b></div>
   <div class="hub-card vs-tile"><span>Enquiries &amp; visit bookings</span><b><%= fmt(enquiries) %></b></div>
-  <div class="hub-card vs-tile"><span>Visitors who got in touch</span><b><%= conv %>%</b></div>
+  <div class="hub-card vs-tile"><span>Visitors who got in touch</span><b><%= conv %></b><% if (conv === '–') { %><em>Shown from 20 visitors</em><% } %></div>
 </div>
 
 <div class="hub-card vs-card">
@@ -54,10 +55,9 @@
   </div>
   <div class="hub-card vs-card">
     <div class="hub-card__head"><h2>Homes</h2></div>
-    <div class="table-wrap"><table class="table">
+    <div class="table-wrap"><table class="table table--stack table--nums">
       <thead><tr><th>Home</th><th class="num">Views</th><th class="num">Enquiries</th><th class="num">Visits</th></tr></thead>
       <tbody>
-        <% if (!homes.length) { %><tr><td colspan="4" class="muted">No visits yet.</td></tr><% } %>
         <% homes.forEach(function (h) { %><tr><td><strong><%= h.name %></strong><div class="hint"><%= h.town %></div></td><td class="num"><%= fmt(h.views) %></td><td class="num"><%= h.enquiries %></td><td class="num"><%= h.visits %></td></tr><% }) %>
       </tbody>
     </table></div>
@@ -67,7 +67,7 @@
 <div class="vs-three">
   <div class="hub-card vs-card">
     <div class="hub-card__head"><h2>Top pages</h2></div>
-    <ul class="vs-list"><% top(s.pages, 8).forEach(function (x) { %><li><span><%= pageNames[x[0]] || x[0] %></span><b><%= fmt(x[1]) %></b></li><% }) %></ul>
+    <ul class="vs-list"><% var tp = top(s.pages, 8); if (!tp.length) { %><li class="muted">None yet.</li><% } tp.forEach(function (x) { %><li><span><%= pageNames[x[0]] || x[0] %></span><b><%= fmt(x[1]) %></b></li><% }) %></ul>
   </div>
   <div class="hub-card vs-card">
     <div class="hub-card__head"><h2>Searches on Find a home</h2></div>
@@ -75,7 +75,7 @@
   </div>
   <div class="hub-card vs-card">
     <div class="hub-card__head"><h2>Devices</h2></div>
-    <ul class="vs-list"><% devs.forEach(function (x) { %><li><span><%= x[0] %></span><b><%= Math.round(x[1] / devTotal * 100) %>%</b></li><% }) %></ul>
+    <ul class="vs-list"><% if (!devs.length) { %><li class="muted">None yet.</li><% } devs.forEach(function (x) { %><li><span><%= x[0] %></span><b><%= Math.round(x[1] / devTotal * 100) %>%</b></li><% }) %></ul>
   </div>
 </div>
 

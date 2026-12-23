@@ -14,21 +14,39 @@
 </details>
 </div>
 
+<% var keep = function (extra) { var p = []; if (q) p.push('q=' + encodeURIComponent(q)); if (homeId) p.push('home=' + encodeURIComponent(homeId)); Object.keys(extra).forEach(function (k) { if (extra[k]) p.push(k + '=' + encodeURIComponent(extra[k])); }); return '/admin/enquiries?' + p.join('&'); }; %>
+<form method="get" action="/admin/enquiries" class="hub-enq-search" role="search">
+  <input type="hidden" name="tab" value="<%= tab %>" />
+  <div class="field"><label for="enq-q">Search</label><input id="enq-q" name="q" type="search" value="<%= q %>" placeholder="Name, email, phone or words" /></div>
+  <% if (homes.length > 1) { %><div class="field"><label for="enq-home">Home</label><select id="enq-home" name="home"><option value="">All homes</option><% homes.forEach(function (h) { %><option value="<%= h.id %>"<%= h.id === homeId ? ' selected' : '' %>><%= h.name %></option><% }) %></select></div><% } %>
+  <button class="btn btn--ghost btn--sm">Show</button>
+  <% if (q || homeId) { %><a class="btn btn--quiet btn--sm" href="/admin/enquiries?tab=<%= tab %>">Clear</a><% } %>
+</form>
+
 <div class="hub-tabs" role="tablist">
   <% [['todo', 'Need a call'], ['progress', 'In progress'], ['done', 'Finished']].forEach(function (t) { %>
-  <a role="tab" href="/admin/enquiries?tab=<%= t[0] %>" class="<%= tab === t[0] ? 'is-on' : '' %>" aria-selected="<%= tab === t[0] %>"><%= t[1] %> <span class="hub-chip"><%= counts[t[0]] %></span></a>
+  <a role="tab" href="<%= keep({ tab: t[0] }) %>" class="<%= tab === t[0] ? 'is-on' : '' %>" aria-selected="<%= tab === t[0] %>"><%= t[1] %> <span class="hub-chip"><%= counts[t[0]] %></span></a>
   <% }) %>
 </div>
 
 <div class="hub-card">
 <% if (!list.length) { %>
-  <div class="hub-empty"><p class="muted"><%= { todo: 'Nobody is waiting for a call. Nice work.', progress: 'No families in progress.', done: 'Nothing finished yet.' }[tab] %></p></div>
+  <div class="hub-empty"><p class="muted"><%= (q || homeId) ? 'Nothing matches that search.' : { todo: 'Nobody is waiting for a call. Nice work.', progress: 'No families in progress.', done: 'Nothing finished yet.' }[tab] %></p></div>
 <% } %>
 <% list.forEach(function (e) {
      var ageDays = (Date.now() - new Date(e.createdAt)) / dayMs;
      var idx = STEPS.indexOf(e.stage), stopped = e.stage === 'Not going ahead';
      var kindWord = { visit: 'Wants to visit', callback: 'Asked for a call back', enquiry: 'Sent a message' }[e.kind] || 'Sent a message';
-     if (e.kind === 'enquiry' && e.subject === 'Professional referral') kindWord = 'Professional referral'; %>
+     if (e.kind === 'enquiry' && e.subject === 'Professional referral') kindWord = 'Professional referral';
+     /* Say each thing once: the booked time is on the Visit line, so the
+        preferred time, the form's own summary and automatic notes aren't repeated. */
+     var hasVisit = e.stage === 'Visit booked' && e.visitAt;
+     var autoNote = /^(Booked online by the family for |Visit booked for |Visit moved to )/.test(e.note || '');
+     var byMatch = autoNote && !e.online ? (e.note.match(/ by (.+?)\.(?: \(|$)/) || []) : [];
+     var bestTime = String(e.bestTime || '').replace(/\bAnytime\b/i, 'Any time');
+     var msg = String(e.message || '');
+     if (e.online) msg = msg.replace(/^Booked a visit to .*? on .*?\.\s*/, '');
+     else if (e.kind === 'visit') msg = msg.replace(/^Would like to visit .*?\. Preferred: .*?\.\s*/, ''); %>
   <article class="hub-enq">
     <div class="hub-enq__main">
       <div class="hub-enq__top">
@@ -39,13 +57,13 @@
         <% } else { %><span class="hub-pill hub-pill--info"><%= STEP_WORDS[e.stage] %></span><% } %>
         <% if (e.online) { %><span class="hub-chip">Booked online</span><% } %>
       </div>
-      <p><strong><%= kindWord %></strong><% if (e.subject && e.kind === 'enquiry' && kindWord !== e.subject) { %> · <%= e.subject %><% } %><% if (e.bestTime && e.kind !== 'enquiry') { %> · prefers <%= e.bestTime %><% } %></p>
-      <% if (e.stage === 'Visit booked' && e.visitAt) { %><p class="hub-enq__visit"><strong>Visit:</strong> <%= new Date(e.visitAt.length > 10 ? e.visitAt : e.visitAt + 'T12:00').toLocaleString('en-GB', e.visitAt.length > 10 ? { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' } : { weekday: 'long', day: 'numeric', month: 'long' }) %><%= e.home ? ' at ' + e.home : '' %></p><% } %>
-      <% if (e.message) { %><p class="hub-enq__msg"><%= e.message %></p><% } %>
-      <p class="hint"><%= e.home || 'No home chosen' %> · received <%= new Date(e.createdAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %>
+      <p><strong><%= kindWord %></strong><% if (e.subject && e.kind === 'enquiry' && kindWord !== e.subject) { %> · <%= e.subject %><% } %><% if (bestTime && e.kind !== 'enquiry' && !hasVisit && !e.online) { %> · prefers <%= bestTime %><% } %></p>
+      <% if (hasVisit) { %><p class="hub-enq__visit"><strong>Visit:</strong> <%= visitWhen(e.visitAt) %><%= byMatch[1] ? ' · booked by ' + byMatch[1] : '' %></p><% } %>
+      <% if (msg) { %><p class="hub-enq__msg"><%= msg %></p><% } %>
+      <p class="hint"><%= e.home || 'No home chosen' %> · received <%= hubDateTime(e.createdAt) %>
         <% if (e.phone) { %> · <a href="tel:<%= e.phone.replace(/\s/g, '') %>" class="tabnum"><%= e.phone %></a><% } %>
         <% if (e.email) { %> · <a href="mailto:<%= e.email %>"><%= e.email %></a><% } %></p>
-      <% if (e.note) { %><p class="hub-enq__note"><%= e.note %></p><% } %>
+      <% if (e.note && !autoNote) { %><p class="hub-enq__note"><%= e.note %></p><% } %>
       <% if (!stopped) { %>
       <ol class="hub-track" aria-label="Progress">
         <% STEPS.forEach(function (st, i) { %><li class="<%= i < idx ? 'done' : i === idx ? 'now' : '' %>"><span><%= STEP_WORDS[st] %></span></li><% }) %>
@@ -55,7 +73,7 @@
       <details class="hub-enq__notefold"><summary>Add or change the note</summary>
         <form action="/admin/enquiries/<%= e.id %>/note" method="post" class="hub-inline">
           <label class="sr-only" for="note-<%= e.id %>">Note</label>
-          <input id="note-<%= e.id %>" name="note" value="<%= e.note %>" maxlength="500" placeholder="e.g. Daughter calling back Tuesday" />
+          <input id="note-<%= e.id %>" name="note" value="<%= autoNote ? '' : e.note %>" maxlength="500" placeholder="e.g. Daughter calling back Tuesday" />
           <button class="btn btn--sm btn--ghost">Save note</button>
         </form>
       </details>
@@ -64,18 +82,28 @@
     <% if (canEdit) { %>
     <div class="hub-enq__act">
       <% if (NEXT_STEP[e.stage]) { %>
-      <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="action" value="next" /><button class="btn btn--go"><%= NEXT_LABEL[e.stage] %></button></form>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="tab" value="<%= tab %>" /><input type="hidden" name="action" value="next" /><button class="btn btn--go"><%= NEXT_LABEL[e.stage] %></button></form>
       <% if (e.stage === 'Visit booked') { %>
       <a class="btn btn--quiet btn--sm" href="/admin/enquiries/<%= e.id %>/book">Change time</a>
-      <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Cancel the visit for <%= e.name.replace(/"/g, '') %>? The time will be freed for someone else."><input type="hidden" name="action" value="cancelvisit" /><button class="btn btn--quiet btn--sm">Cancel visit</button></form>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Cancel the visit for <%= e.name.replace(/"/g, '') %>? The time will be freed for someone else."><input type="hidden" name="tab" value="<%= tab %>" /><input type="hidden" name="action" value="cancelvisit" /><button class="btn btn--quiet btn--sm">Cancel visit</button></form>
       <% } %>
-      <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Mark <%= e.name.replace(/"/g, '') %> as not going ahead?"><input type="hidden" name="action" value="stop" /><button class="btn btn--quiet btn--sm">Not going ahead</button></form>
-      <% } else { %>
-      <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="action" value="reopen" /><button class="btn btn--quiet btn--sm">Reopen</button></form>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Mark <%= e.name.replace(/"/g, '') %> as not going ahead?"><input type="hidden" name="tab" value="<%= tab %>" /><input type="hidden" name="action" value="stop" /><button class="btn btn--quiet btn--sm">Not going ahead</button></form>
+      <% } else if (!PREV_STEP[e.stage]) { %>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="tab" value="<%= tab %>" /><input type="hidden" name="action" value="reopen" /><button class="btn btn--quiet btn--sm">Reopen</button></form>
+      <% } %>
+      <% if (PREV_STEP[e.stage]) { %>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="tab" value="<%= tab %>" /><input type="hidden" name="action" value="back" /><button class="btn btn--quiet btn--sm" title="Clicked by mistake? Undo the last step.">Back to “<%= STEP_WORDS[PREV_STEP[e.stage] === 'Visit booked' && !e.visitAt ? 'Called' : PREV_STEP[e.stage]] %>”</button></form>
       <% } %>
     </div>
     <% } %>
   </article>
 <% }) %>
 </div>
+<% if (pages > 1) { %>
+<nav class="hub-pager" aria-label="Pages">
+  <% if (page > 1) { %><a class="btn btn--ghost btn--sm" href="<%= keep({ tab: tab, page: page - 1 }) %>">‹ Newer</a><% } %>
+  <span class="muted">Page <%= page %> of <%= pages %> · <%= total %> in all</span>
+  <% if (page < pages) { %><a class="btn btn--ghost btn--sm" href="<%= keep({ tab: tab, page: page + 1 }) %>">Older ›</a><% } %>
+</nav>
+<% } %>
 <%- include('../partials/admin-footer') %>

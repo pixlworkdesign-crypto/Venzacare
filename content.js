@@ -67,14 +67,14 @@ function photoAbs(p, base) {
    staff hub (Site images); the choice is kept in site settings as
    SITE.images[key], and a blank means the original picture bundled here. */
 const SITE_IMAGES = [
-  { key: 'hero', label: 'Homepage banner', where: 'The photo beside “Which care fits?” on the homepage. Also used when the site is shared on social media.', file: 'hero-home.jpg' },
-  { key: 'about', label: 'About us', where: 'Homepage, next to “Care that starts with getting to know you”.', file: 'about.webp' },
+  { key: 'hero', label: 'Homepage banner', where: 'The large photo at the top of the homepage, and the banner on Find a home and Compare homes. Also the picture shown when the website is shared on social media or in a message (each home’s page shares its own photo).', file: 'hero-home.jpg' },
+  { key: 'about', label: 'About us', where: 'The banner and the photo beside the introduction on About us. Also the banner on FAQs, CQC ratings, the privacy and cookie pages, and any other page without its own banner.', file: 'about.webp' },
   { key: 'careResidential', label: 'Residential care', where: 'Our care page.', file: 'care-residential.webp' },
   { key: 'careNursing', label: 'Nursing care', where: 'Our care page.', file: 'care-nursing.webp' },
   { key: 'careDementia', label: 'Dementia care', where: 'Our care page.', file: 'care-dementia.webp' },
   { key: 'careRespite', label: 'Respite care', where: 'Our care page.', file: 'life.webp' },
   { key: 'carePalliative', label: 'End-of-life care', where: 'Our care page.', file: 'care-palliative.webp' },
-  { key: 'careers', label: 'Careers sharing picture', where: 'Shown when a careers or job page is shared on social media or in a message.', file: 'careers.jpg' },
+  { key: 'careers', label: 'Careers sharing picture', where: 'The banner on every careers page: the careers home, each job and the careers contact page. Also the picture shown when one of those pages is shared.', file: 'careers.jpg' },
 ];
 
 // The address of a site image: the uploaded replacement if there is one,

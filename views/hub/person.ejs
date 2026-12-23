@@ -96,7 +96,7 @@
 <% if (certs.length || canAddCert) { %>
 <div class="hub-card" id="certs">
   <div class="hub-card__head"><h2>Training certificates</h2></div>
-  <% if (certs.length) { %><div class="hub-card__body"><ul class="plain-list"><% certs.forEach(function (c) { %><li><a href="/admin/certificates/<%= c.id %>/file" target="_blank" rel="noopener"><%= c.name %></a><%= c.expiresOn ? ' — expires ' + new Date(c.expiresOn).toLocaleDateString('en-GB') : '' %></li><% }) %></ul></div>
+  <% if (certs.length) { %><div class="hub-card__body"><ul class="plain-list"><% certs.forEach(function (c) { %><li><a href="/admin/certificates/<%= c.id %>/file" target="_blank" rel="noopener"><%= c.name %></a><%= c.expiresOn ? ' — expires ' + hubDate(c.expiresOn) : '' %></li><% }) %></ul></div>
 <% } %>
   <% if (canAddCert) { %>
   <div class="hub-card__body">
