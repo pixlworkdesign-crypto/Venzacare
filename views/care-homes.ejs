@@ -18,8 +18,16 @@
       <form action="/care-homes" method="get" id="finderForm">
         <div class="field">
           <label for="q">Town or postcode</label>
-          <input type="text" id="q" name="q" value="<%= q %>" placeholder="<%= searchExample %>" />
+          <input type="text" id="q" name="q" value="<%= q %>" placeholder="<%= searchExample %>" autocomplete="postal-code" />
         </div>
+        <div class="field">
+          <label for="careType">Type of care</label>
+          <select id="careType" name="careType">
+            <option value="">Any type of care</option>
+            <% homeCareTypes.forEach(function(c){ %><option value="<%= c %>" <%= careType===c?'selected':'' %>><%= c %></option><% }) %>
+          </select>
+        </div>
+        <% if (homeRegions.length > 1 || region) { %>
         <div class="field">
           <label for="region">Region</label>
           <select id="region" name="region">
@@ -27,13 +35,7 @@
             <% homeRegions.forEach(function(r){ %><option value="<%= r %>" <%= region===r?'selected':'' %>><%= r %></option><% }) %>
           </select>
         </div>
-        <div class="field">
-          <label for="careType">Type of care</label>
-          <select id="careType" name="careType">
-            <option value="">Any care</option>
-            <% homeCareTypes.forEach(function(c){ %><option value="<%= c %>" <%= careType===c?'selected':'' %>><%= c %></option><% }) %>
-          </select>
-        </div>
+        <% } %>
         <button type="submit" class="btn btn--primary">Search</button>
         <% if (filterSpecialist.length || filterFacilities.length) { %>
         <details class="finder-more" id="moreFilters" <%= need.length ? 'open' : '' %>>

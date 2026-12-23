@@ -42,7 +42,12 @@ function uploader(types) {
   return multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => cb(null, types.includes(path.extname(file.originalname).toLowerCase())),
+    fileFilter: (req, file, cb) => {
+      const ok = types.includes(path.extname(file.originalname).toLowerCase());
+      // Remembered so the reply can say the file wasn't accepted.
+      if (!ok) (req.rejectedFiles = req.rejectedFiles || []).push(String(file.originalname).slice(0, 80));
+      cb(null, ok);
+    },
   });
 }
 const docUpload = uploader(DOC_TYPES);
@@ -98,6 +103,24 @@ module.exports = function mountHub(app, deps) {
   const { wrap, siteUrl, config } = deps;
   const careNames = (res) => careTypeNames(res.locals.SITE);
   const { ADMIN_USER, ADMIN_PASS, SESSION_SECRET, SEALED, sealedHint } = config;
+
+  // When a file was turned away for its type, add that to the message shown
+  // after the form, so a "Saved" or "Uploaded" never hides it.
+  app.use('/admin', (req, res, next) => {
+    const redirect = res.redirect.bind(res);
+    res.redirect = function (a, b) {
+      const status = typeof a === 'number' ? a : null;
+      let url = status ? b : a;
+      if (req.rejectedFiles && req.rejectedFiles.length && typeof url === 'string' && !/done=Nothing%20was%20uploaded/.test(url)) {
+        const note = (req.rejectedFiles.length === 1 ? '“' + req.rejectedFiles[0] + '” wasn’t accepted' : req.rejectedFiles.length + ' files weren’t accepted') + ' — that type of file can’t be uploaded here.';
+        const m = url.match(/([?&])done=([^&#]*)/);
+        url = m ? url.replace(m[0], m[1] + 'done=' + encodeURIComponent(decodeURIComponent(m[2]) + ' But please check: ' + note))
+          : url + (url.includes('?') ? '&' : '?') + 'done=' + encodeURIComponent('Please check: ' + note);
+      }
+      return status ? redirect(status, url) : redirect(url);
+    };
+    next();
+  });
 
   /* ---------- Shared helpers ---------- */
   async function log(actor, textLine) {
@@ -676,13 +699,15 @@ module.exports = function mountHub(app, deps) {
     if (req.me.homes !== 'all') return deny(res, 'Only people who cover the whole company can add a home.');
     const f = req.body;
     const name = text(f.name, 80);
-    if (!name || !text(f.town)) {
+    const existing = await db.allHomes();
+    const clash = name && existing.find((h) => h.name.trim().toLowerCase() === name.toLowerCase());
+    if (!name || !text(f.town) || clash) {
       const home = Object.assign(blankHome(res), { name, town: text(f.town, 60), postcode: text(f.postcode, 12), blurb: text(f.blurb, 600) });
       home.details.address = addressLine(f.address);
-      return res.render('admin/home-form', Object.assign(await homeFormLocals(req, res, home, true), { error: 'Give the home a name and a town.' }));
+      const error = clash ? 'There’s already a home called ' + clash.name + (clash.details && clash.details.archived ? ' (it’s a draft)' : '') + '. Use a different name, or edit that home instead.' : 'Give the home a name and a town.';
+      return res.render('admin/home-form', Object.assign(await homeFormLocals(req, res, home, true), { error }));
     }
     let id = slug(name);
-    const existing = await db.allHomes();
     while (existing.some((h) => h.id === id)) id = slug(name) + '-' + Math.random().toString(36).slice(2, 5);
     await db.saveHome(Object.assign(blankHome(res), { id, name, town: text(f.town, 60), careTypes: [], sortOrder: existing.length }));
     await log(req.me, req.me.name + ' added ' + name + ' as a draft');
@@ -872,12 +897,15 @@ module.exports = function mountHub(app, deps) {
         try {
           if (files.photoFile && files.photoFile[0]) photo = await storage.savePhoto(files.photoFile[0]);
           const keep = new Set([].concat(f.keepGallery || []));
-          gallery = gallery.filter((g) => keep.has(g));
+          // Each kept photo can carry a position number; lower numbers go first.
+          const pos = (g, i) => { const n = parseInt(f['galleryPos_' + i], 10); return Number.isFinite(n) ? n : i + 1; };
+          gallery = gallery.map((g, i) => ({ g, p: pos(g, i), i })).filter((x) => keep.has(x.g))
+            .sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.g);
           for (const file of files.galleryFiles || []) gallery.push(await storage.savePhoto(file));
         } catch (err) {
           return back(res, '/admin/homes/' + home.id + '/edit', err.message);
         }
-        if (photo !== home.photo || gallery.length !== (home.gallery || []).length) changed.push('photos');
+        if (photo !== home.photo || gallery.join('|') !== (home.gallery || []).join('|')) changed.push('photos');
       }
       // Manager: picked from the staff directory. Their name is copied here for
       // lists and searches; the public page reads name and photo live from
@@ -890,7 +918,7 @@ module.exports = function mountHub(app, deps) {
       if (details.managerId !== (home.details.managerId || '') || details.managerName !== home.details.managerName) changed.push('manager');
       if (cqc !== home.cqc) changed.push('CQC rating (now ' + (cqc === 'Registered' ? 'not yet rated' : cqc) + ')');
       Object.assign(next, {
-        name: text(f.name, 80) || home.name,
+        name: await uniqueName(text(f.name, 80), home, problems),
         blurb: text(f.blurb, 600) || home.blurb,
         beds: parseInt(f.beds, 10) || home.beds,
         cqc,
@@ -923,6 +951,15 @@ module.exports = function mountHub(app, deps) {
   }
 
   /* "10, 11:30, 2pm, 14.00" → ['10:00', '11:30', '14:00'] */
+  // Keeps a home's old name if the new one is already used by another home.
+  async function uniqueName(name, home, problems) {
+    if (!name || name.toLowerCase() === home.name.toLowerCase()) return name || home.name;
+    const clash = (await db.allHomes()).find((h) => h.id !== home.id && h.name.trim().toLowerCase() === name.toLowerCase());
+    if (!clash) return name;
+    problems.push('Name (another home is already called ' + clash.name + ', so the name hasn’t changed)');
+    return home.name;
+  }
+
   function parseTimes(raw) {
     const out = new Set();
     String(raw || '').split(/[,;\s]+/).forEach((t) => {
@@ -1345,7 +1382,7 @@ module.exports = function mountHub(app, deps) {
       });
     }
     await log(me, me.name + ' posted “' + title + '” to ' + audienceLabel(audience, res.locals.hubHomes));
-    back(res, '/admin/noticeboard', 'Posted' + (emailed ? ' and emailed to ' + emailed + ' people' : ''));
+    back(res, '/admin/noticeboard', 'Posted' + (emailed ? ' and emailed to ' + emailed + (emailed === 1 ? ' person' : ' people') : ''));
   }));
 
   app.post('/admin/noticeboard/:id/read', need(), wrap(async (req, res) => {
@@ -1395,7 +1432,7 @@ module.exports = function mountHub(app, deps) {
   }));
 
   app.post('/admin/documents', need('documents', 'edit'), docUpload.single('file'), wrap(async (req, res) => {
-    if (!req.file) return back(res, '/admin/documents', 'Choose a file to upload (PDF, Word, Excel, PowerPoint or an image, up to 10 MB)');
+    if (!req.file) return back(res, '/admin/documents', req.rejectedFiles ? 'Nothing was uploaded. Use PDF, Word, Excel, PowerPoint, text or an image (JPEG or PNG), up to 10 MB.' : 'Choose a file to upload (PDF, Word, Excel, PowerPoint or an image, up to 10 MB)');
     const saved = await storage.saveFile('documents', req.file);
     const name = text(req.body.name, 140) || req.file.originalname.replace(/\.[^.]+$/, '');
     const id = db.uid('doc');
@@ -1683,7 +1720,7 @@ module.exports = function mountHub(app, deps) {
       results.push(row);
     }
     const n = results.filter((r) => r.ok).length;
-    if (n) await log(req.me, req.me.name + ' invited ' + n + ' people from a spreadsheet');
+    if (n) await log(req.me, req.me.name + ' invited ' + n + (n === 1 ? ' person' : ' people') + ' from a spreadsheet');
     res.render('hub/bulk', { title: 'Invite from a spreadsheet', results, csv: '' });
   }));
 

@@ -891,3 +891,16 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
   .page:has(main :is(input, select, textarea):focus) .venza-chat-btn,
   .page.has-compare-tray .venza-chat-btn { display: none; }
 }
+
+/* Job page: location, contract and pay right under the title. */
+.page .job-hero-facts { list-style: none; margin: 0.9rem auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 0.6rem; }
+.page .job-hero-facts li { background: rgba(255, 255, 255, 0.92); color: #123e50; border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.92rem; font-weight: 600; }
+
+/* Phones: the homepage search drop-downs get the full width so their text
+   isn't cut short, and "Types of care" shows its heading before the photo. */
+@media (max-width: 560px) {
+  .page .lp-search .field, .page .lp-search:has(#f-region) .field { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .page #our-care .lp-split__media { order: 2; }
+}

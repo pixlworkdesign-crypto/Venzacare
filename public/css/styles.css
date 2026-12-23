@@ -1405,6 +1405,8 @@ a.hub-who:hover strong { text-decoration: underline; }
 .home-photos__item { display: grid; gap: 0.25rem; font-size: 0.84rem; font-weight: 500; cursor: pointer; }
 .home-photos__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
 .home-photos__item span { display: flex; gap: 0.35rem; align-items: center; }
+.home-photos__pos { display: flex; gap: 0.4rem; align-items: center; font-size: 0.84rem; margin-top: 0.3rem; }
+.home-photos__pos input { width: 4rem; padding: 0.25rem 0.4rem; }
 .home-photos__item input { width: auto; }
 @media (max-width: 700px) { .home-photos { grid-template-columns: 1fr; } }
 .manager-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 50%; margin: 0.4rem 0; display: block; }
@@ -1654,3 +1656,22 @@ a.hub-who:hover strong { text-decoration: underline; }
 .hub-jump a:hover, .hub-jump a:focus-visible { border-color: currentColor; }
 .admin-form .panel[id] { scroll-margin-top: 5rem; }
 .hub-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.8rem; margin: 1.5rem 0 3rem; padding: 0.8rem 1rem; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line, #d5dfe1); border-radius: 12px; box-shadow: 0 -4px 16px rgba(18, 62, 80, 0.08); }
+
+/* Hub tables that turn into cards on phones, each value with its label. */
+@media (max-width: 760px) {
+  .table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table--stack, .table--stack tbody, .table--stack tr, .table--stack td { display: block; width: 100%; }
+  .table--stack tr { padding: 0.9rem 1rem; border-bottom: 1px solid var(--line); }
+  .table--stack td { border: 0; padding: 0.3rem 0; min-width: 0 !important; max-width: none !important; white-space: normal !important; }
+  .table--stack td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #5b6b70); margin-bottom: 0.15rem; }
+  .table--stack td:first-child::before { display: none; }
+  .table--stack .app-status textarea { width: 100%; }
+}
+/* Hub accessibility: a readable count badge, underlined links inside text,
+   and a tab strip that fits a phone. */
+.hub-count { background: #f6d896; color: #3d2a00; }
+.hub-enq .hint a, .hub-enq a[href^="tel:"], .hub-enq a[href^="mailto:"], .hub-ref h3 a, .hub-main h3 > a { text-decoration: underline; text-underline-offset: 0.15em; }
+@media (max-width: 480px) {
+  .hub-tabs { gap: 0; }
+  .hub-tabs a { padding: 0.6rem 0.55rem; font-size: 0.92rem; }
+}

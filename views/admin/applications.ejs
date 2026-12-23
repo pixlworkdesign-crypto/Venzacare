@@ -20,30 +20,30 @@
   <div class="panel__body" style="padding:0;">
     <% if (applications.length) { %>
     <div class="table-wrap">
-    <table class="table">
+    <table class="table table--stack">
       <thead>
         <tr><th>Applicant</th><th>Applied for</th><th>Contact</th><th>Right to work</th><th>CV</th><th>Received</th><th>Stage &amp; notes</th></tr>
       </thead>
       <tbody>
         <% applications.forEach(function(a){ %>
         <tr>
-          <td>
+          <td data-label="Applicant">
             <strong><%= a.name %></strong>
             <% if (a.message) { %><div class="muted" style="font-size:.85rem;max-width:34ch;margin-top:.3rem;">“<%= a.message %>”</div><% } %>
           </td>
-          <td><%= a.jobTitle %></td>
-          <td style="font-size:.9rem;">
+          <td data-label="Applied for"><%= a.jobTitle %></td>
+          <td data-label="Contact" style="font-size:.9rem;">
             <% if (a.email) { %><a href="mailto:<%= a.email %>"><%= a.email %></a><% } %>
             <% if (a.phone) { %><div class="muted"><%= a.phone %></div><% } %>
           </td>
-          <td><%= a.rightToWork || '—' %></td>
-          <td>
+          <td data-label="Right to work"><%= a.rightToWork || '—' %></td>
+          <td data-label="CV">
             <% if (a.cvFilename) { %>
               <a href="/admin/applications/<%= a.id %>/cv" target="_blank" rel="noopener" class="btn btn--sm btn--muted">Download</a>
             <% } else { %><span class="muted">—</span><% } %>
           </td>
-          <td class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(a.appliedAt).toLocaleDateString('en-GB') %><br /><%= new Date(a.appliedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) %></td>
-          <td style="min-width:230px;">
+          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(a.appliedAt).toLocaleDateString('en-GB') %><br /><%= new Date(a.appliedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) %></td>
+          <td data-label="Stage & notes" style="min-width:230px;">
             <% var cur = a.status || 'new'; %>
             <% if (canEdit) { %>
             <form action="/admin/applications/<%= a.id %>" method="post" class="app-status">
@@ -75,15 +75,15 @@
   <div class="panel__head"><h2>Messages to the recruitment team <span class="panel__count"><%= recruitMsgs.length %></span></h2></div>
   <div class="panel__body" style="padding:0;">
     <div class="table-wrap">
-    <table class="table">
+    <table class="table table--stack">
       <thead><tr><th>From</th><th>About</th><th>Message</th><th>Received</th></tr></thead>
       <tbody>
         <% recruitMsgs.forEach(function (m) { %>
         <tr>
-          <td><strong><%= m.name %></strong><div class="muted" style="font-size:.85rem;"><a href="mailto:<%= m.email %>"><%= m.email %></a><% if (m.phone) { %><br /><%= m.phone %><% } %></div></td>
-          <td><%= m.subject.replace(/^Careers:\s*/, '') %><% if (m.home) { %><div class="muted" style="font-size:.85rem;"><%= m.home %></div><% } %></td>
-          <td style="max-width:46ch;"><%= m.message %></td>
-          <td class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(m.createdAt).toLocaleDateString('en-GB') %></td>
+          <td data-label="From"><strong><%= m.name %></strong><div class="muted" style="font-size:.85rem;"><a href="mailto:<%= m.email %>"><%= m.email %></a><% if (m.phone) { %><br /><%= m.phone %><% } %></div></td>
+          <td data-label="About"><%= m.subject.replace(/^Careers:\s*/, '') %><% if (m.home) { %><div class="muted" style="font-size:.85rem;"><%= m.home %></div><% } %></td>
+          <td data-label="Message" style="max-width:46ch;"><%= m.message %></td>
+          <td data-label="Received" class="muted" style="font-size:.85rem;white-space:nowrap;"><%= new Date(m.createdAt).toLocaleDateString('en-GB') %></td>
         </tr>
         <% }) %>
       </tbody>

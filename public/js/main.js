@@ -161,22 +161,29 @@
     var btnClose = lightbox.querySelector('.lightbox__close');
     var btnPrev = lightbox.querySelector('.lightbox__prev');
     var btnNext = lightbox.querySelector('.lightbox__next');
-    var current = 0;
+    var current = 0, opener = null;
+    lightbox.setAttribute('role', 'dialog');
+    lightbox.setAttribute('aria-modal', 'true');
+    lightbox.setAttribute('aria-label', 'Photos');
 
     function show(i) {
       current = (i + items.length) % items.length;
       img.src = items[current].getAttribute('data-full');
+      img.alt = (items[current].querySelector('img') || {}).alt || img.alt;
     }
     function open(i) {
       show(i);
       lightbox.classList.add('open');
       lightbox.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
+      opener = document.activeElement;
+      btnClose && btnClose.focus();
     }
     function close() {
       lightbox.classList.remove('open');
       lightbox.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
+      if (opener && opener.focus) opener.focus();
     }
 
     items.forEach(function (el, i) {
@@ -193,6 +200,14 @@
       if (e.key === 'Escape') close();
       if (e.key === 'ArrowLeft') show(current - 1);
       if (e.key === 'ArrowRight') show(current + 1);
+      // Keep Tab inside the viewer while it's open.
+      if (e.key === 'Tab') {
+        var f = [btnClose, btnPrev, btnNext].filter(function (b) { return b && b.offsetParent !== null; });
+        if (!f.length) return;
+        var i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
     });
   }
 })();

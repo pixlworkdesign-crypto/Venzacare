@@ -3,9 +3,14 @@
 <section class="page-hero">
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › <a href="/careers">Careers</a> › <%= job.title %></div>
-    <span class="badge badge--service" style="background:rgba(255,255,255,0.9);"><%= job.service %></span>
+    <% if (job.service) { %><span class="badge badge--service" style="background:rgba(255,255,255,0.9);"><%= job.service %></span><% } %>
     <h1 style="margin-top:0.8rem;"><%= job.title %></h1>
     <p><%= job.summary %></p>
+    <ul class="job-hero-facts">
+      <% if (job.location) { %><li><span class="sr-only">Location: </span><%= job.location %></li><% } %>
+      <% if (job.employmentType) { %><li><span class="sr-only">Contract: </span><%= job.employmentType %></li><% } %>
+      <% if (job.salary) { %><li><span class="sr-only">Salary: </span><%= job.salary %></li><% } %>
+    </ul>
     <a href="#apply" class="btn btn--gold" style="margin-top:1rem;">Apply for this job</a>
   </div>
 </section>

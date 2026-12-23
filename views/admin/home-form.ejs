@@ -96,12 +96,13 @@
           <span class="label">Gallery</span>
           <div class="home-photos__grid">
             <% (home.gallery || []).forEach(function (g, i) { %>
-            <label class="home-photos__item"><img src="<%= photoSrc(g) %>" alt="Gallery photo <%= i + 1 %>" loading="lazy" /><span><input type="checkbox" name="keepGallery" value="<%= g %>" checked /> Keep</span></label>
+            <div class="home-photos__cell"><label class="home-photos__item"><img src="<%= photoSrc(g) %>" alt="Gallery photo <%= i + 1 %>" loading="lazy" /><span><input type="checkbox" name="keepGallery" value="<%= g %>" checked /> Keep</span></label>
+            <label class="home-photos__pos">Order <input type="number" name="galleryPos_<%= i %>" value="<%= i + 1 %>" min="1" max="99" inputmode="numeric" aria-label="Position of gallery photo <%= i + 1 %>" /></label></div>
             <% }) %>
           </div>
           <label for="galleryFiles" class="label" style="margin-top:.5rem;">Add photos</label>
           <input type="file" id="galleryFiles" name="galleryFiles" multiple accept="image/jpeg,image/png,image/webp,image/avif" />
-          <span class="hint">JPEG, PNG or WebP, up to 10 MB each.</span>
+          <span class="hint">JPEG, PNG or WebP, up to 10 MB each. To change the order, give each photo a number (1 shows first) and save.</span>
         </div>
       </div>
     </div>

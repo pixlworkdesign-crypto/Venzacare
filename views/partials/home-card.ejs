@@ -1,5 +1,5 @@
 <% var d = h.details || {};
-   function lowerList(a) { var x = a.map(function (s, i) { return i ? s.toLowerCase() : s; }); return x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); } %>
+   function lowerList(a) { var x = a.map(function (s, i) { var t = String(s).replace(/\b[A-Z][a-z’'-]*\b/g, function (w) { return w.toLowerCase(); }); return i ? t : t.charAt(0).toUpperCase() + t.slice(1); }); return x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); } %>
 <article class="home-card"
    data-id="<%= h.id %>"
    data-name="<%= h.name.toLowerCase() %>"
