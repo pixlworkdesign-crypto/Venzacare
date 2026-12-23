@@ -120,9 +120,9 @@ function siteUrl(req) {
 }
 
 // Tell the enquiries inbox about a new submission (only if email is set up).
-function alert(req, res, subject, rows, replyTo, path) {
+function alert(req, res, subject, rows, replyTo, path, to) {
   if (!mailer.configured()) return;
-  mailer.alertInbox(res.locals.SITE.email, {
+  mailer.alertInbox(to || res.locals.SITE.email, {
     subject, heading: subject, rows, replyTo,
     link: { label: 'Open the staff hub', url: siteUrl(req) + (path || '/admin/enquiries') },
   });
@@ -164,11 +164,14 @@ app.use(wrap(async (req, res, next) => {
 // puts them in a private bucket. They are deliberately NOT served statically:
 // CVs are personal data and are only reachable via /admin/applications/:id/cv.
 const ALLOWED = ['.pdf', '.doc', '.docx', '.rtf', '.txt', '.odt'];
+const CV_MAX_MB = 4;
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024 }, // 8 MB
+  // Vercel refuses request bodies over 4.5 MB, so CVs stay under 4 MB.
+  limits: { fileSize: CV_MAX_MB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED.includes(ext)) req.fileRejected = true; // told to the applicant, never silently dropped
     cb(null, ALLOWED.includes(ext));
   },
 });
@@ -363,8 +366,34 @@ app.get('/care-homes/:id/brochure', wrap(async (req, res) => {
 app.get('/care-homes/:id', wrap(async (req, res) => {
   const home = await db.home(req.params.id);
   if (!home) return notFound(res);
-  res.render('home', await homeLocals(req, res, home));
+  const extra = {};
+  if (req.query.sent === 'visit') extra.visitSent = true;
+  if (req.query.booked) {
+    const booked = await bookedView(req, res, home, String(req.query.booked).slice(0, 60));
+    if (booked) extra.booked = booked;
+  }
+  if (Object.keys(extra).length) res.set('X-Robots-Tag', 'noindex');
+  res.render('home', await homeLocals(req, res, home, extra));
 }));
+
+/* The "you're booked in" panel, rebuilt from the booking record. The id in
+   the address is the enquiry's random id, so it can't be guessed, and it
+   stops working once the visit has passed. */
+async function bookedView(req, res, home, enquiryId) {
+  const p = await db.records.get('enquiry_progress', enquiryId);
+  if (!p || !p.online || !p.claimId || !String(p.claimId).startsWith(home.id + '|') || !p.visitAt) return null;
+  if (new Date(p.visitAt) < Date.now() - 864e5) return null; // the visit has been and gone
+  const [date, time] = String(p.visitAt).split('T');
+  const SITE = res.locals.SITE;
+  const phoneHome = (home.details && home.details.phone) || SITE.phone;
+  const directions = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(home.name + ', ' + content.homeAddress(home));
+  const mgr = (await withManager(home)).details.managerName;
+  return {
+    when: visits.whenLabel(date, time), name: p.bookedName || '',
+    ics: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(visits.calendarFile(home, date, time, SITE.name)),
+    directions, phone: phoneHome, meetText: mgr ? 'You’ll be shown round by ' + mgr.split(/\s+/)[0] + '.' : '',
+  };
+}
 
 /* The home manager comes from the staff directory: their current name, and
    their directory photo only if they agreed to it being shown publicly. */
@@ -498,7 +527,7 @@ app.post('/care-homes/:id/visit', wrap(async (req, res) => {
       (f.notes ? ` Notes: ${String(f.notes).slice(0, 2000)}` : ''),
   });
   alert(req, res, 'Visit request — ' + home.name, [['Name', name], ['Phone', phone], ['Email', email], ['Preferred', when], ['Care needed', f.careType], ['Notes', f.notes]], email);
-  res.render('home', await homeLocals(req, res, home, { visitSent: true }));
+  res.redirect(303, '/care-homes/' + home.id + '?sent=visit#visit');
 }));
 
 // Book a visit instantly: the family picks a free slot and it's confirmed.
@@ -532,7 +561,7 @@ app.post('/care-homes/:id/book', wrap(async (req, res) => {
   });
   await db.records.put('visit_slots', claimId, { homeId: home.id, date, time, name, enquiryId: msg.id });
   await db.records.put('enquiry_progress', msg.id, {
-    stage: 'Visit booked', visitAt: date + 'T' + time, claimId, online: true,
+    stage: 'Visit booked', visitAt: date + 'T' + time, claimId, online: true, bookedName: name,
     note: 'Booked online by the family for ' + when + '.',
     updatedAt: new Date().toISOString(), updatedBy: 'Family (online)',
   });
@@ -566,13 +595,8 @@ app.post('/care-homes/:id/book', wrap(async (req, res) => {
     }).catch(() => {});
   }
 
-  res.render('home', await homeLocals(req, res, home, {
-    booked: {
-      when, name,
-      ics: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(visits.calendarFile(home, date, time, SITE.name)),
-      directions, phone: phoneHome, meetText,
-    },
-  }));
+  // Show the confirmation on its own address, so a refresh doesn't book again.
+  res.redirect(303, '/care-homes/' + home.id + '?booked=' + encodeURIComponent(msg.id) + '#visit');
 }));
 
 // Careers (filterable jobs board)
@@ -616,7 +640,7 @@ app.get('/careers/contact', wrap(async (req, res) => {
     description: 'Questions about working at Venza Care UK, or no suitable vacancy right now? Contact our recruitment team or register your interest.',
     homes: await db.homes(),
     form: { topic: req.query.topic === 'interest' ? 'Register my interest' : '' },
-    sent: false, error: null,
+    sent: req.query.sent === '1', error: null,
   });
 }));
 
@@ -642,8 +666,8 @@ app.post('/careers/contact', wrap(async (req, res) => {
     home: f.home || '',
     message: (f.role ? `Role of interest: ${String(f.role).slice(0, 120)}. ` : '') + message.slice(0, 4000),
   });
-  alert(req, res, 'Careers question: ' + (f.topic || 'General question'), [['Name', name], ['Email', email], ['Phone', f.phone], ['Role', f.role], ['Home', f.home], ['Message', message]], email, '/admin/applications');
-  res.render('careers-contact', { title: 'Contact our recruitment team', homes, form: {}, sent: true, error: null });
+  alert(req, res, 'Careers question: ' + (f.topic || 'General question'), [['Name', name], ['Email', email], ['Phone', f.phone], ['Role', f.role], ['Home', f.home], ['Message', message]], email, '/admin/applications', res.locals.SITE.hrEmail);
+  res.redirect(303, '/careers/contact?sent=1');
 }));
 
 // Single job + application form
@@ -659,19 +683,24 @@ app.get('/careers/:id', wrap(async (req, res) => {
 }));
 
 // Submit application
-app.post('/careers/:id/apply', upload.single('cv'), wrap(async (req, res) => {
+// The CV upload, with a too-large file reported on the form rather than
+// as a bare error page.
+function cvUpload(req, res, next) {
+  upload.single('cv')(req, res, (err) => {
+    if (err && err.code === 'LIMIT_FILE_SIZE') { req.fileTooBig = true; return next(); }
+    next(err);
+  });
+}
+
+app.post('/careers/:id/apply', cvUpload, wrap(async (req, res) => {
   const job = await db.job(req.params.id);
   if (!job || job.status !== 'open') return notFound(res);
 
-  const { name, email, phone, rightToWork, message } = req.body;
-  if (!name || !email) {
-    return res.render('job', {
-      title: job.title,
-      job,
-      form: req.body,
-      error: 'Please give us your name and email so we can get back to you.',
-    });
-  }
+  const { name, email, phone, rightToWork, message } = req.body || {};
+  const again = (error) => res.status(400).render('job', { title: job.title, job, form: req.body || {}, error });
+  if (req.fileTooBig) return again('Your CV is larger than ' + CV_MAX_MB + ' MB. Please attach a smaller file (saving it as a PDF usually helps), or send your application without it.');
+  if (req.fileRejected) return again('We can’t accept that type of file for a CV. Please attach a PDF, Word (.doc or .docx), RTF, ODT or text file.');
+  if (!name || !email) return again('Please give us your name and email so we can get back to you.');
 
   const cv = await storage.saveCv(req.file);
 
@@ -686,8 +715,16 @@ app.post('/careers/:id/apply', upload.single('cv'), wrap(async (req, res) => {
     cvFilename: cv.filename,
     cvPath: cv.key,
   });
-  alert(req, res, 'New application: ' + job.title, [['Name', name], ['Email', email], ['Phone', phone], ['Right to work', rightToWork], ['CV', cv.filename ? 'Uploaded — open it in the staff hub' : 'None'], ['Message', message]], email, '/admin/applications?job=' + encodeURIComponent(job.id));
+  alert(req, res, 'New application: ' + job.title, [['Name', name], ['Email', email], ['Phone', phone], ['Right to work', rightToWork], ['CV', cv.filename ? 'Uploaded — open it in the staff hub' : 'None'], ['Message', message]], email, '/admin/applications?job=' + encodeURIComponent(job.id), res.locals.SITE.hrEmail);
 
+  res.redirect(303, '/careers/' + encodeURIComponent(job.id) + '/applied');
+}));
+
+// Confirmation on its own address, so a refresh doesn't send the application again.
+app.get('/careers/:id/applied', wrap(async (req, res) => {
+  const job = await db.job(req.params.id);
+  if (!job) return notFound(res);
+  res.set('X-Robots-Tag', 'noindex');
   res.render('apply-success', { title: 'Application received', job });
 }));
 
@@ -702,7 +739,8 @@ async function contactLocals(extra) {
 app.get('/contact', wrap(async (req, res) => {
   // "Enquire" from a home or the compare page starts the message for them.
   const about = (await db.homes()).find((h) => h.name === String(req.query.home || ''));
-  res.render('contact', await contactLocals(about ? { form: { message: 'I’d like to find out more about ' + about.name + '.' } } : {}));
+  const done = { sent: req.query.sent === 'message', callbackSent: req.query.sent === 'callback' };
+  res.render('contact', await contactLocals(Object.assign(done, about ? { form: { message: 'I’d like to find out more about ' + about.name + '.' } } : {})));
 }));
 
 app.post('/contact', wrap(async (req, res) => {
@@ -710,7 +748,7 @@ app.post('/contact', wrap(async (req, res) => {
   if (name && email && message) {
     await db.addMessage({ name, email, phone, subject, message });
     alert(req, res, 'New enquiry: ' + (subject || 'General enquiry'), [['Name', name], ['Email', email], ['Phone', phone], ['Message', message]], email);
-    return res.render('contact', await contactLocals({ sent: true }));
+    return res.redirect(303, '/contact?sent=message#message-sent');
   }
   res.render('contact', await contactLocals({ form: req.body }));
 }));
@@ -729,7 +767,7 @@ app.post('/callback', wrap(async (req, res) => {
       message: `Please call me back. Best time: ${time || 'Anytime'}.` + (home ? ` Home of interest: ${home}.` : ''),
     });
     alert(req, res, 'Callback request: ' + name, [['Name', name], ['Phone', phone], ['Best time', time || 'Anytime'], ['Home', home]]);
-    return res.render('contact', await contactLocals({ callbackSent: true }));
+    return res.redirect(303, '/contact?sent=callback#callback-sent');
   }
   res.render('contact', await contactLocals({ cbForm: req.body }));
 }));
@@ -1043,7 +1081,7 @@ app.use((req, res) => notFound(res));
 // Multer / upload errors
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    return res.status(400).send('Upload error: ' + err.message + ' (max 8 MB for CVs, 10 MB for documents).');
+    return res.status(400).send('Upload error: ' + err.message + ' (the limit is 10 MB for documents). Please go back and choose a smaller file.');
   }
   console.error(err);
   // The staff hub's table is missing — usually an existing Supabase database

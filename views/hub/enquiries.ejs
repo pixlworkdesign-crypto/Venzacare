@@ -40,6 +40,7 @@
         <% if (e.online) { %><span class="hub-chip">Booked online</span><% } %>
       </div>
       <p><strong><%= kindWord %></strong><% if (e.subject && e.kind === 'enquiry' && kindWord !== e.subject) { %> · <%= e.subject %><% } %><% if (e.bestTime && e.kind !== 'enquiry') { %> · prefers <%= e.bestTime %><% } %></p>
+      <% if (e.stage === 'Visit booked' && e.visitAt) { %><p class="hub-enq__visit"><strong>Visit:</strong> <%= new Date(e.visitAt.length > 10 ? e.visitAt : e.visitAt + 'T12:00').toLocaleString('en-GB', e.visitAt.length > 10 ? { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' } : { weekday: 'long', day: 'numeric', month: 'long' }) %><%= e.home ? ' at ' + e.home : '' %></p><% } %>
       <% if (e.message) { %><p class="hub-enq__msg"><%= e.message %></p><% } %>
       <p class="hint"><%= e.home || 'No home chosen' %> · received <%= new Date(e.createdAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %>
         <% if (e.phone) { %> · <a href="tel:<%= e.phone.replace(/\s/g, '') %>" class="tabnum"><%= e.phone %></a><% } %>
@@ -64,6 +65,10 @@
     <div class="hub-enq__act">
       <% if (NEXT_STEP[e.stage]) { %>
       <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="action" value="next" /><button class="btn btn--go"><%= NEXT_LABEL[e.stage] %></button></form>
+      <% if (e.stage === 'Visit booked') { %>
+      <a class="btn btn--quiet btn--sm" href="/admin/enquiries/<%= e.id %>/book">Change time</a>
+      <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Cancel the visit for <%= e.name.replace(/"/g, '') %>? The time will be freed for someone else."><input type="hidden" name="action" value="cancelvisit" /><button class="btn btn--quiet btn--sm">Cancel visit</button></form>
+      <% } %>
       <form action="/admin/enquiries/<%= e.id %>/step" method="post" data-confirm="Mark <%= e.name.replace(/"/g, '') %> as not going ahead?"><input type="hidden" name="action" value="stop" /><button class="btn btn--quiet btn--sm">Not going ahead</button></form>
       <% } else { %>
       <form action="/admin/enquiries/<%= e.id %>/step" method="post"><input type="hidden" name="action" value="reopen" /><button class="btn btn--quiet btn--sm">Reopen</button></form>

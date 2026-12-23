@@ -16,7 +16,7 @@ const db = require('../db');
 const storage = require('../storage');
 const mailer = require('../mailer');
 const visits = require('../visits');
-const { DEFAULT_TEXT, textOf, faqsOf, whatToBringOf, SITE_IMAGES, FACILITY_GROUPS, careTypesOf, careTypeNames, specialistCareOf, facilitiesOf, facilityNames, homeFacilityNames } = require('../content');
+const { DEFAULT_TEXT, textOf, faqsOf, whatToBringOf, SITE_IMAGES, FACILITY_GROUPS, careTypesOf, careTypeNames, specialistCareOf, facilitiesOf, facilityNames, homeFacilityNames, homeAddress } = require('../content');
 const auth = require('./auth');
 const analytics = require('../analytics');
 const referrals = require('../referrals');
@@ -107,6 +107,20 @@ module.exports = function mountHub(app, deps) {
       actorName: actor ? actor.name : 'System',
       text: textLine,
     });
+  }
+
+  // A record's date as YYYY-MM-DD, whether it's stored as text (file storage)
+  // or comes back from Postgres as a Date.
+  function dayOf(v) {
+    const d = v instanceof Date ? v : new Date(v);
+    return isNaN(d) ? String(v || '').slice(0, 10) : d.toISOString().slice(0, 10);
+  }
+
+  // A UK-style phone number: digits with optional spaces, brackets, dashes
+  // and a leading +, and 10–13 digits in all.
+  function okPhone(v) {
+    const digits = String(v || '').replace(/\D/g, '');
+    return /^\+?[\d\s()-]+$/.test(String(v || '').trim()) && digits.length >= 10 && digits.length <= 13;
   }
 
   function deny(res, message) {
@@ -595,7 +609,7 @@ module.exports = function mountHub(app, deps) {
       companyNumber: text(f.companyNumber, 20).replace(/\s/g, ''),
       icoNumber: text(f.icoNumber, 20).replace(/\s/g, ''),
     };
-    const problem = !next.name ? 'Enter the company name.' : !next.phone ? 'Enter a phone number.' : !next.email ? 'Enter a valid email address.' : !next.address ? 'Enter the address.' : '';
+    const problem = !next.name ? 'Enter the company name.' : !next.phone ? 'Enter a phone number.' : !okPhone(next.phone) ? 'That phone number doesn’t look right. Use digits, spaces and + only, e.g. 0800 470 1925.' : !next.email ? 'Enter a valid email address.' : !next.address ? 'Enter the address.' : '';
     if (problem) return res.render('admin/company', { title: 'Company details', error: problem, form: Object.assign({}, res.locals.SITE, f) });
     await db.saveSettings(next);
     await log(req.me, req.me.name + ' updated the company details');
@@ -932,9 +946,11 @@ module.exports = function mountHub(app, deps) {
     const [msgs, progress, homes] = await Promise.all([db.messages(), db.records.list('enquiry_progress'), db.allHomes()]);
     const byId = new Map(progress.map((p) => [p.id, p]));
     return msgs.filter((m) => !isCareers(m)).map((m) => {
-      const home = homes.find((h) => h.name === m.home);
       const p = byId.get(m.id) || {};
+      // A home staff chose when booking a visit wins over the name on the form.
+      const home = (p.homeId && homes.find((h) => h.id === p.homeId)) || homes.find((h) => h.name === m.home);
       return Object.assign({}, m, {
+        home: home ? home.name : m.home,
         homeId: home ? home.id : '',
         stage: p.stage || 'New',
         note: p.note || '',
@@ -1025,13 +1041,21 @@ module.exports = function mountHub(app, deps) {
     if (action === 'next' && NEXT_STEP[e.stage]) stage = NEXT_STEP[e.stage];
     else if (action === 'stop') stage = 'Not going ahead';
     else if (action === 'reopen') stage = 'New';
+    else if (action === 'cancelvisit' && e.stage === 'Visit booked') stage = 'Called';
     if (stage === 'Visit booked') return res.redirect('/admin/enquiries/' + e.id + '/book');
     const note = text(req.body.note, 500) || (stage === 'Called' ? 'Called by ' + req.me.name + '.' : e.note);
     const patch = { stage, note };
     // Cancelling or reopening frees the visit slot for someone else.
-    if (e.claimId && (stage === 'Not going ahead' || stage === 'New')) {
+    if (e.claimId && (stage === 'Not going ahead' || stage === 'New' || action === 'cancelvisit')) {
       await visits.release(e.claimId);
       patch.claimId = '';
+    }
+    if (action === 'cancelvisit') {
+      patch.visitAt = '';
+      patch.note = text(req.body.note, 500) || 'Visit cancelled by ' + req.me.name + '.';
+      await saveProgress(req.me, e, patch);
+      await log(req.me, req.me.name + ' cancelled the visit for ' + e.name);
+      return back(res, '/admin/enquiries?tab=progress', e.name + ': visit cancelled. The time is free again — call them to rearrange.');
     }
     await saveProgress(req.me, e, patch);
     await log(req.me, req.me.name + ' moved ' + e.name + ' from “' + STEP_WORDS[e.stage] + '” to “' + STEP_WORDS[stage] + '”');
@@ -1048,38 +1072,55 @@ module.exports = function mountHub(app, deps) {
   app.get('/admin/enquiries/:id/book', need('enquiries', 'edit'), wrap(async (req, res) => {
     const e = (await enquiryList(req.me)).find((x) => x.id === req.params.id);
     if (!e) return res.redirect('/admin/enquiries');
-    res.render('hub/book-visit', { title: 'Book a visit', e, error: null });
+    res.render('hub/book-visit', await bookLocals(req, e, null));
   }));
+
+  // The booking form needs the homes this person can book at, for enquiries
+  // that didn't name one.
+  async function bookLocals(req, e, error, form) {
+    const homes = (await db.allHomes()).filter((h) => covers(req.me, h.id));
+    const [d, t] = String(e.visitAt || '').split('T');
+    return { title: e.stage === 'Visit booked' ? 'Change visit' : 'Arrange a visit', e, error, homes, form: form || { date: d || '', time: t || '', homeId: e.homeId } };
+  }
 
   app.post('/admin/enquiries/:id/book', need('enquiries', 'edit'), wrap(async (req, res) => {
     const e = (await enquiryList(req.me)).find((x) => x.id === req.params.id);
     if (!e) return res.redirect('/admin/enquiries');
     const date = text(req.body.date, 10), time = text(req.body.time, 5);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.render('hub/book-visit', { title: 'Book a visit', e, error: 'Pick the day of the visit.' });
+    const form = { date, time, homeId: text(req.body.homeId, 80) || e.homeId };
+    const again = async (msg) => res.render('hub/book-visit', await bookLocals(req, e, msg, form));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return again('Pick the day of the visit.');
+    const home = form.homeId && covers(req.me, form.homeId) ? await db.anyHome(form.homeId) : null;
+    if (!home) return again('Choose which home they’re visiting.');
     const hasTime = /^\d{2}:\d{2}$/.test(time);
     const when = hasTime ? visits.whenLabel(date, time) : visits.dayLabel(date);
+    const changing = e.stage === 'Visit booked';
     // Take the slot so online bookings can't clash with it (staff can still
     // overbook on purpose — it's noted if the slot was already full).
     if (e.claimId) await visits.release(e.claimId);
-    const home = await db.anyHome(e.homeId);
-    const claimId = home && hasTime ? await visits.claim(home, date, time, { name: e.name, enquiryId: e.id }) : null;
-    const full = home && hasTime && !claimId;
+    const claimId = hasTime ? await visits.claim(home, date, time, { name: e.name, enquiryId: e.id }) : null;
+    const full = hasTime && !claimId;
     await saveProgress(req.me, e, {
-      stage: 'Visit booked', visitAt: date + (hasTime ? 'T' + time : ''), claimId: claimId || '',
-      note: 'Visit booked for ' + when + ' by ' + req.me.name + '.' + (full ? ' (That time was already fully booked.)' : ''),
+      stage: 'Visit booked', visitAt: date + (hasTime ? 'T' + time : ''), claimId: claimId || '', homeId: home.id,
+      note: (changing ? 'Visit moved to ' : 'Visit booked for ') + when + ' by ' + req.me.name + '.' + (full ? ' (That time was already fully booked.)' : ''),
     });
     let emailed = false;
     if (req.body.confirm && e.email) {
+      const SITE = res.locals.SITE;
+      const homePhone = (home.details && home.details.phone) || SITE.phone;
+      const homeEmail = (home.details && home.details.email) || SITE.email;
+      const address = homeAddress(home);
       emailed = await mailer.send({
         to: e.email,
-        subject: 'Your visit to ' + (home ? home.name : 'Venza Care'),
-        heading: 'Your visit is booked',
-        lines: ['Hi ' + e.name.split(' ')[0] + ',', 'Thank you for arranging to visit' + (home ? ' ' + home.name + ', ' + home.town + ' ' + home.postcode : '') + ' on ' + when + '.', 'If you need to change the time, just reply to this email or call ' + res.locals.SITE.phone + '. We look forward to meeting you.'],
-        button: home ? { label: 'Get directions', url: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(home.name + ', ' + home.town + ' ' + home.postcode) } : null,
+        replyTo: homeEmail || undefined,
+        subject: (changing ? 'Your visit has moved: ' : 'Your visit to ') + home.name + ' — ' + when,
+        heading: changing ? 'Your visit has a new time' : 'Your visit is booked',
+        lines: ['Hi ' + e.name.split(' ')[0] + ',', (changing ? 'Your visit to ' + home.name + ' is now on ' : 'You’re booked to visit ' + home.name + ' on ') + when + '.', 'Address: ' + address + '.', 'If you need to change the time, reply to this email or call ' + homePhone + '.'],
+        button: { label: 'Get directions', url: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(home.name + ', ' + address) },
       });
     }
-    await log(req.me, req.me.name + ' booked a visit for ' + e.name + ' (' + when + ')');
-    back(res, '/admin/enquiries?tab=progress', 'Visit booked for ' + when + (emailed ? '. Confirmation emailed.' : '.'));
+    await log(req.me, req.me.name + (changing ? ' moved the visit for ' : ' booked a visit for ') + e.name + ' (' + home.name + ', ' + when + ')');
+    back(res, '/admin/enquiries?tab=progress', (changing ? 'Visit moved to ' : 'Visit booked for ') + when + (emailed ? '. Confirmation emailed.' : '.'));
   }));
 
   /* ---------- Jobs & applications ---------- */
@@ -1836,6 +1877,9 @@ module.exports = function mountHub(app, deps) {
   });
 
   app.get('/admin/activity', need('activity', 'view'), wrap(async (req, res) => {
+    // Log lines aren't tied to a home and can name families, so only
+    // people who cover every home may read them.
+    if (req.me.homes !== 'all') return deny(res, 'The activity log covers every home, so it’s only open to people with access to all homes.');
     const all = (await db.records.list('activity')).sort((a, b) => new Date(b.at) - new Date(a.at));
     const people = [...new Map(all.filter((e) => e.actorName).map((e) => [e.actorId || e.actorName, e.actorName])).entries()]
       .map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
@@ -1846,8 +1890,8 @@ module.exports = function mountHub(app, deps) {
       (!f.person || (e.actorId || e.actorName) === f.person) &&
       (!home || (e.text || '').toLowerCase().includes(home.name.toLowerCase())) &&
       (!f.q || (e.text || '').toLowerCase().includes(f.q.toLowerCase())) &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(f.from) || e.at >= f.from) &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(f.to) || e.at.slice(0, 10) <= f.to));
+      (!/^\d{4}-\d{2}-\d{2}$/.test(f.from) || dayOf(e.at) >= f.from) &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(f.to) || dayOf(e.at) <= f.to));
     if (req.query.format === 'csv') {
       return sendCsv(res, 'activity-log.csv', [['When', 'Who', 'What']].concat(entries.map((e) => [new Date(e.at).toLocaleString('en-GB'), e.actorName, e.text])));
     }
@@ -1859,7 +1903,7 @@ module.exports = function mountHub(app, deps) {
     const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from) ? req.query.from : '';
     const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to) ? req.query.to : '';
     const list = (await enquiryList(req.me))
-      .filter((e) => (!from || e.createdAt >= from) && (!to || String(e.createdAt).slice(0, 10) <= to))
+      .filter((e) => { const d = dayOf(e.createdAt); return (!from || d >= from) && (!to || d <= to); })
       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
     const kind = { visit: 'Visit request', callback: 'Call back', enquiry: 'Message' };
     const rows = [['Received', 'Name', 'Phone', 'Email', 'Home', 'Type', 'Subject', 'Message', 'Best time', 'Stage', 'Visit', 'Booked online', 'Note', 'Last updated']]

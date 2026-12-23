@@ -48,7 +48,7 @@
           <% if (job.closingDate) { %><li><span>Closing date</span><span><%= job.closingDate %></span></li><% } %>
         </ul>
 
-        <% if (error) { %><div class="alert alert--error"><%= error %></div><% } %>
+        <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
 
         <form action="/careers/<%= job.id %>/apply#apply" method="post" enctype="multipart/form-data" class="apply-form">
           <div class="field">
@@ -78,8 +78,22 @@
           </div>
           <div class="field field--wide">
             <label for="cv">Upload your CV</label>
-            <input type="file" id="cv" name="cv" accept=".pdf,.doc,.docx,.rtf,.txt,.odt" />
-            <span class="hint">PDF or Word, up to 8&nbsp;MB (optional).</span>
+            <input type="file" id="cv" name="cv" accept=".pdf,.doc,.docx,.rtf,.txt,.odt" aria-describedby="cv-hint" />
+            <span class="hint" id="cv-hint">PDF or Word, up to 4&nbsp;MB (optional).</span>
+            <span class="field-error" id="cv-error" role="alert" hidden></span>
+            <script>
+              (function () {
+                var input = document.getElementById('cv'), msg = document.getElementById('cv-error');
+                var ok = ['pdf', 'doc', 'docx', 'rtf', 'txt', 'odt'];
+                input.addEventListener('change', function () {
+                  var f = input.files && input.files[0], problem = '';
+                  if (f && ok.indexOf((f.name.split('.').pop() || '').toLowerCase()) === -1) problem = 'Please choose a PDF, Word, RTF, ODT or text file.';
+                  else if (f && f.size > 4 * 1024 * 1024) problem = 'That file is ' + (f.size / 1048576).toFixed(1) + ' MB. Please choose one under 4 MB (saving it as a PDF usually helps).';
+                  msg.textContent = problem; msg.hidden = !problem;
+                  if (problem) input.value = '';
+                });
+              })();
+            </script>
           </div>
           <div class="field--wide apply-form__submit">
           <button type="submit" class="btn btn--primary">Submit application</button>

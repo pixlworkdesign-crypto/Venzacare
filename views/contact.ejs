@@ -13,7 +13,7 @@
     <div class="contact-grid">
       <div class="contact-panel">
         <% if (sent) { %>
-        <div class="alert alert--success" style="font-size:1rem;padding:1.2rem 1.4rem;margin-bottom:1.5rem;">
+        <div class="alert alert--success" id="message-sent" role="status" tabindex="-1" style="font-size:1rem;padding:1.2rem 1.4rem;margin-bottom:1.5rem;">
           <strong>Thank you — your message has been sent.</strong><br />Our team will be in touch within one working day, often sooner.
         </div>
         <% } %>
@@ -111,7 +111,7 @@
   <div class="container">
     <div class="callback-wrap">
       <% if (callbackSent) { %>
-      <div class="alert alert--success" style="font-size:1rem;padding:1.2rem 1.4rem;text-align:left;">
+      <div class="alert alert--success" id="callback-sent" role="status" tabindex="-1" style="font-size:1rem;padding:1.2rem 1.4rem;text-align:left;">
         <strong>Thank you — your callback request is in.</strong><br />A member of our team will call you back, usually the same working day.
       </div>
       <% } %>
