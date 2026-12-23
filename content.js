@@ -224,44 +224,44 @@ function whatToBringOf(SITE) { return SITE && Array.isArray(SITE.whatToBring) ? 
 const GENERAL_FAQS = [
   {
     q: 'Can we visit before deciding?',
-    a: 'Please do. You can book a visit online or call us — we show you round, you can meet the manager and the team, and there is no obligation. Just tell us what day and time suits you.',
+    a: 'Please do. Call us, or use “Arrange a visit” on the home’s page, and tell us what day and time suits you. We’ll show you round and you can meet the team.',
   },
   {
     q: 'When can family visit?',
-    a: 'Family and friends are welcome any time. We only ask that visitors sign in, and that you give the team a heads-up if you plan to join for a meal.',
+    a: 'Each home’s page shows its visiting hours. Please sign in when you arrive, and let the team know if you’d like to join for a meal.',
   },
   {
     q: 'How quickly can someone move in?',
-    a: 'Often within a few days of the first call. We will do a free care-needs assessment first — at home, in hospital or by video — so we are sure we can meet the person’s needs. In an emergency or on hospital discharge, we can sometimes move faster.',
+    a: 'It depends on the care needed and on a room being free. We carry out a care-needs assessment first, so we’re sure we can meet the person’s needs. Call us and we’ll talk you through the timings.',
   },
   {
     q: 'Can my relative bring their own furniture?',
-    a: 'Yes — photos, a favourite chair, pictures and bedding all help a room feel like home. Larger furniture is welcome if it is safe and fits. Pets can sometimes visit; ask the home manager.',
+    a: 'Yes — photos, a favourite chair, pictures and bedding all help a room feel like home. Ask the home about larger furniture and pets.',
   },
   {
     q: 'What happens if care needs change?',
-    a: 'All our homes offer residential, nursing and dementia care, so people rarely have to move again. We review each care plan at least monthly and whenever needs change, and involve the family.',
+    a: 'Each home’s page shows the types of care it offers. Care plans are reviewed when needs change, and we involve the family.',
   },
   {
     q: 'Do residents keep their own GP?',
-    a: 'Where the GP practice covers the home’s area, yes. Otherwise we help register with a local practice that visits the home regularly.',
+    a: 'Where the GP practice covers the home’s area, yes. Otherwise we help register with a local practice.',
   },
   {
     q: 'How do you care for people living with dementia?',
-    a: 'Our teams are trained in dementia care, and we learn each person’s life story, routines and what calms them. Our homes offer care for people living with mild, moderate and advanced dementia.',
+    a: 'We get to know each person’s life story, routines and what helps them feel calm. Each home’s page shows whether it offers dementia care.',
   },
   {
     q: 'Do you offer short stays?',
-    a: 'Yes. Respite stays — usually from one week — are available at every home, subject to a free room. They are a good way to try a home, or to give a family carer a break.',
+    a: 'Each home’s page shows whether it offers respite (short) stays. They can be a good way to try a home, or to give a family carer a break.',
   },
   {
     q: 'How do I raise a concern or complaint?',
-    a: 'Speak to the home manager first — most things can be put right quickly. If you are not happy with the answer, write to our head office and we will respond within 28 days. You can also contact the Local Government and Social Care Ombudsman or the Care Quality Commission.',
+    a: 'Speak to the home manager first — most things can be put right quickly. If you are not happy with the answer, write to our head office. You can also contact the Local Government and Social Care Ombudsman or the Care Quality Commission.',
   },
 ];
 
 const WHAT_TO_BRING = [
-  'Clothing for a week or two, labelled if possible (we can label for you)',
+  'Clothing for a week or two, labelled if possible',
   'Comfortable shoes and slippers with a good grip',
   'Toiletries, glasses, hearing aids, dentures — and their cases',
   'Current medication, in its original packaging',

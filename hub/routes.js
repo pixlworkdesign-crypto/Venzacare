@@ -22,7 +22,7 @@ const analytics = require('../analytics');
 const referrals = require('../referrals');
 const access = require('./access');
 
-const { AREAS, PRESETS, PRESET_NAMES, MANAGER_PRESETS, LEVEL_WORDS, BUILTIN_OWNER, can, covers, isCustom, homesLabel } = access;
+const { AREAS, PRESETS, PRESET_NAMES, MANAGER_PRESETS, LEVEL_WORDS, RANK, BUILTIN_OWNER, can, covers, isCustom, homesLabel } = access;
 
 const CQC_OPTIONS = ['Outstanding', 'Good', 'Requires improvement', 'Inadequate', 'Registered'];
 const STEPS = ['New', 'Called', 'Visit booked', 'Visited', 'Moved in'];
@@ -103,6 +103,15 @@ module.exports = function mountHub(app, deps) {
   const { wrap, siteUrl, config } = deps;
   const careNames = (res) => careTypeNames(res.locals.SITE);
   const { ADMIN_USER, ADMIN_PASS, SESSION_SECRET, SEALED, sealedHint } = config;
+
+  // Hub pages hold families' and staff's personal details: never keep a copy
+  // in the browser (so Back after signing out shows nothing) or anywhere else.
+  app.use('/admin', (req, res, next) => {
+    res.set('Cache-Control', 'no-store, private');
+    res.set('Pragma', 'no-cache');
+    res.set('Referrer-Policy', 'same-origin');
+    next();
+  });
 
   // When a file was turned away for its type, add that to the message shown
   // after the form, so a "Saved" or "Uploaded" never hides it.
@@ -262,10 +271,11 @@ module.exports = function mountHub(app, deps) {
     return /^\/admin(\/|$|\?)/.test(n) ? n : '/admin';
   }
 
-  app.post('/admin/logout', (req, res) => {
+  app.post('/admin/logout', wrap(async (req, res) => {
+    await auth.endSession(req);
     auth.clearSessionCookie(res);
     res.redirect('/admin/login?done=' + encodeURIComponent('You’ve signed out.'));
-  });
+  }));
 
   /* ---------- Invite & reset links ---------- */
   /* A person can hold several live links of a kind at once, so sending a
@@ -1148,11 +1158,18 @@ module.exports = function mountHub(app, deps) {
     if (!e) return res.redirect('/admin/enquiries');
     const date = text(req.body.date, 10), time = text(req.body.time, 5);
     const form = { date, time, homeId: text(req.body.homeId, 80) || e.homeId };
-    const again = async (msg) => res.render('hub/book-visit', await bookLocals(req, e, msg, form));
+    const again = async (msg, askOdd) => res.status(400).render('hub/book-visit', Object.assign(await bookLocals(req, e, msg, form), { askOdd: !!askOdd }));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return again('Pick the day of the visit.');
+    const today = visits.ukStamp().slice(0, 10);
+    if (date < today) return again('That day has already passed. Pick today or a later day.');
+    if (date > new Date(Date.parse(today) + 366 * 864e5).toISOString().slice(0, 10)) return again('That’s more than a year away. Check the year.');
     const home = form.homeId && covers(req.me, form.homeId) ? await db.anyHome(form.homeId) : null;
     if (!home) return again('Choose which home they’re visiting.');
     const hasTime = /^\d{2}:\d{2}$/.test(time);
+    if (hasTime && date === today && date + 'T' + time < visits.ukStamp().slice(0, 16)) return again('That time today has already passed.');
+    // Unusual hours need a tick, so a slip like 3am instead of 3pm is caught.
+    const hour = hasTime ? parseInt(time, 10) : 12;
+    if ((hour < 8 || hour >= 20) && !req.body.oddHours) return again('That’s outside usual visiting hours (8am–8pm). If it’s right, tick “Book it at this time anyway”.', true);
     const when = hasTime ? visits.whenLabel(date, time) : visits.dayLabel(date);
     const changing = e.stage === 'Visit booked';
     // Take the slot so online bookings can't clash with it (staff can still
@@ -1180,7 +1197,7 @@ module.exports = function mountHub(app, deps) {
       });
     }
     await log(req.me, req.me.name + (changing ? ' moved the visit for ' : ' booked a visit for ') + e.name + ' (' + home.name + ', ' + when + ')');
-    back(res, '/admin/enquiries?tab=progress', (changing ? 'Visit moved to ' : 'Visit booked for ') + when + (emailed ? '. Confirmation emailed.' : '.'));
+    back(res, '/admin/enquiries?tab=progress', (changing ? 'Visit moved to ' : 'Visit booked for ') + when + (emailed ? '. Confirmation emailed.' : '.') + (full ? ' Please check: that time was already fully booked online.' : ''));
   }));
 
   /* ---------- Jobs & applications ---------- */
@@ -1219,10 +1236,26 @@ module.exports = function mountHub(app, deps) {
     if (home && !text(b.location)) b.location = home.town;
     return b;
   }
+  // What a job must have before it can go on the website.
+  function jobProblem(b) {
+    const missing = [];
+    if (!text(b.title)) missing.push('a job title');
+    if (!text(b.summary)) missing.push('a one-line summary');
+    if (!text(b.description)) missing.push('a description of the role');
+    return missing.length ? 'Please add ' + (missing.length > 1 ? missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1] : missing[0]) + '.' : null;
+  }
+  // The form again, with what they typed and the problem at the top.
+  async function jobAgain(req, res, mode, job, error) {
+    const lines = (v) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const shown = Object.assign({}, job, req.body, { responsibilities: lines(req.body.responsibilities), requirements: lines(req.body.requirements) });
+    res.status(400).render('admin/job-form', { title: mode === 'edit' ? 'Edit vacancy' : 'Post a job', mode, job: shown, error, homes: jobHomes(req.me, await db.allHomes()), allowNoHome: req.me.homes === 'all' });
+  }
 
   app.post('/admin/jobs', need('jobs', 'edit'), wrap(async (req, res) => {
     const b = await jobBody(req);
     if (!b) return deny(res, 'Choose one of your homes for this job.');
+    const problem = jobProblem(b);
+    if (problem) return jobAgain(req, res, 'new', {}, problem);
     const job = await db.createJob(b);
     await log(req.me, req.me.name + ' posted the job “' + job.title + '”');
     back(res, '/admin/jobs', 'Job posted');
@@ -1245,6 +1278,8 @@ module.exports = function mountHub(app, deps) {
     if (!job) return res.redirect('/admin/jobs');
     const b = await jobBody(req);
     if (!b) return deny(res, 'Choose one of your homes for this job.');
+    const problem = jobProblem(b);
+    if (problem) return jobAgain(req, res, 'edit', job, problem);
     await db.updateJob(job.id, b);
     await log(req.me, req.me.name + ' edited the job “' + job.title + '”');
     back(res, '/admin/jobs', 'Job saved');
@@ -1644,10 +1679,27 @@ module.exports = function mountHub(app, deps) {
     if (target.preset === 'Site administrator' && !me.builtin && me.preset !== 'Site administrator') {
       return 'Site administrator accounts are locked — only another site administrator can change, pause or delete one.';
     }
-    return null;
+    return reachProblem(me, target);
   }
   // Only site administrators can make someone a site administrator.
   const canGrantOwner = (me) => me.builtin || me.preset === 'Site administrator';
+
+  /* Nobody can hand out more than they have: each area's level must be no
+     higher than the editor's own, and the homes must be ones they cover. */
+  function grantProblem(me, homes, perms) {
+    if (homes === 'all' && me.homes !== 'all') return 'Only people who cover the whole company can give whole-company access.';
+    if (homes !== 'all' && homes.some((h) => !covers(me, h))) return 'You can only give access to homes you cover yourself.';
+    const over = AREAS.filter((a) => RANK[perms[a.key] || 'none'] > RANK[(me.perms && me.perms[a.key]) || 'none']);
+    if (over.length) return 'You can’t give more access than you have yourself (' + over.map((a) => a.label).join(', ') + ').';
+    return null;
+  }
+  // …and can only change, pause or delete people within their own reach.
+  function reachProblem(me, p) {
+    if (!coversPerson(me, p)) return p.name + ' works at homes you don’t cover, so only someone who covers them can change their account.';
+    const over = AREAS.filter((a) => RANK[(p.perms && p.perms[a.key]) || 'none'] > RANK[(me.perms && me.perms[a.key]) || 'none']);
+    if (over.length) return p.name + ' has more access than you in some areas, so only someone with at least their access can change their account.';
+    return null;
+  }
 
   function parseHomes(f, homes) {
     if (f.scope === 'all') return 'all';
@@ -1683,6 +1735,7 @@ module.exports = function mountHub(app, deps) {
     else if (!isEmail(email)) error = 'That email address doesn’t look right.';
     else if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) error = 'Someone with that email already has an account.';
     else if (homes !== 'all' && !homes.length) error = 'Choose at least one home, or Whole company.';
+    else error = grantProblem(req.me, homes, PRESETS[preset]);
     if (error) return res.render('hub/people', { title: 'People & access', users, canEdit: true, isCustom, error, form: f, grantOwner: canGrantOwner(req.me) });
     const { user, link } = await createPerson(req, { name, email, preset, homes, title: text(f.title, 80) });
     await log(req.me, req.me.name + ' invited ' + name + ' (' + preset + ', ' + homesLabel(user, res.locals.hubHomes) + ')');
@@ -1713,6 +1766,7 @@ module.exports = function mountHub(app, deps) {
       else if (taken.has(email.toLowerCase())) row.error = 'Already has an account';
       else if (!scope) row.error = 'Home “' + homeName + '” not found';
       else if (preset === 'Site administrator') row.error = 'Site administrators must be invited one at a time';
+      else row.error = grantProblem(req.me, scope === 'all' ? 'all' : [scope], PRESETS[preset]) || undefined;
       if (!row.error) {
         const { user, link } = await createPerson(req, { name, email, preset, homes: scope === 'all' ? 'all' : [scope] });
         taken.add(email.toLowerCase());
@@ -1757,6 +1811,8 @@ module.exports = function mountHub(app, deps) {
     const perms = {};
     AREAS.forEach((a) => { perms[a.key] = a.levels.includes(f['perm_' + a.key]) ? f['perm_' + a.key] : PRESETS[preset][a.key]; });
 
+    const tooMuch = grantProblem(req.me, homes, perms);
+    if (tooMuch) return back(res, '/admin/people/' + p.id, tooMuch);
     const changes = [];
     if (preset !== p.preset) changes.push('access level ' + p.preset + ' → ' + preset);
     if (JSON.stringify(homes) !== JSON.stringify(p.homes)) changes.push('homes → ' + homesLabel({ homes }, res.locals.hubHomes));

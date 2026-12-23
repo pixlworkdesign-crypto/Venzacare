@@ -14,9 +14,12 @@
       </select>
     </div>
     <div class="grid-2">
-      <div class="field"><label for="date">Day *</label><input id="date" name="date" type="date" required min="<%= new Date().toISOString().slice(0, 10) %>" value="<%= form.date %>" /></div>
+      <div class="field"><label for="date">Day *</label><input id="date" name="date" type="date" required min="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) %>" value="<%= form.date %>" /></div>
       <div class="field"><label for="time">Time</label><input id="time" name="time" type="time" step="900" value="<%= form.time %>" /></div>
     </div>
+    <% if (typeof askOdd !== 'undefined' && askOdd) { %>
+    <label class="checkbox" style="display:flex;"><input type="checkbox" name="oddHours" value="1" /> Book it at this time anyway</label>
+    <% } %>
     <% if (e.email) { %>
     <label class="checkbox" style="display:flex;"><input type="checkbox" name="confirm" <%= mailOn ? 'checked' : 'disabled' %> /> Email <%= e.name.split(' ')[0] %> a confirmation with the address and directions<%= mailOn ? '' : ' (email isn’t set up yet)' %></label>
     <% } else { %>

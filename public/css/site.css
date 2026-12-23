@@ -270,8 +270,8 @@ body.page {
 .page .careers-nav__back { border: 1px solid var(--c-action); border-radius: 3px; color: var(--c-action) !important; }
 .page .careers-nav__back:hover { background: var(--c-mint); }
 .page .careers-nav .nav-toggle span { background: var(--c-primary); }
-.page .careers-hero__stats strong { color: var(--c-action); font-weight: 500; }
-.page .careers-hero__stats span { color: var(--c-text2); }
+.page .careers-hero__stats strong { color: #fff; font-weight: 600; }
+.page .careers-hero__stats span { color: rgba(255, 255, 255, 0.92); }
 .page .careers-toolbar { border-radius: var(--radius); box-shadow: none; border-color: var(--c-divider); }
 .page .careers-footer { background: var(--c-navy); }
 .page .careers-footer__bottom a { color: #e3f1ef; }

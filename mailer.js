@@ -42,8 +42,9 @@ async function send({ to, subject, heading, lines, button, link, replyTo }) {
       method: 'POST',
       headers: { authorization: 'Bearer ' + API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify(Object.assign(
-        { from: FROM, to: [to], subject, html: body.html, text: body.text },
-        replyTo ? { reply_to: replyTo } : {}
+        { from: FROM, to: [to], subject: String(subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200), html: body.html, text: body.text },
+        // An address the mail service would reject would stop the whole email.
+        replyTo && /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i.test(String(replyTo)) ? { reply_to: String(replyTo) } : {}
       )),
     });
     if (!r.ok) console.error('[mail] send failed', r.status, await r.text().catch(() => ''));

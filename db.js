@@ -618,7 +618,7 @@ function createFileBackend() {
     },
     async findPersonRows(email, phone) {
       const digits = (v) => String(v || '').replace(/\D/g, '');
-      const hit = (x) => (email && (x.email || '').toLowerCase() === email.toLowerCase()) || (phone && digits(x.phone) === phone);
+      const hit = (x) => (email && String(x.email || '').toLowerCase() === email.toLowerCase()) || (phone && digits(x.phone) === phone);
       return {
         applications: store.applications.filter(hit).sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt)),
         messages: store.messages.filter(hit).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
@@ -951,14 +951,14 @@ async function addApplication(data) {
   return backend.insertApplication({
     id: uid('app'),
     jobId: data.jobId,
-    jobTitle: data.jobTitle || '',
-    name: data.name || '',
-    email: data.email || '',
-    phone: data.phone || '',
-    rightToWork: data.rightToWork || '',
-    message: data.message || '',
-    cvFilename: data.cvFilename || '',
-    cvPath: data.cvPath || '',
+    jobTitle: str(data.jobTitle),
+    name: str(data.name),
+    email: str(data.email),
+    phone: str(data.phone),
+    rightToWork: str(data.rightToWork),
+    message: str(data.message),
+    cvFilename: str(data.cvFilename),
+    cvPath: str(data.cvPath),
   });
 }
 
@@ -1014,19 +1014,30 @@ async function deletePersonData(query) {
 async function expireApplications(days) { return backend.expireApplications(days); }
 
 /* ---------- Messages / enquiries ---------- */
-async function messages() { return backend.allMessages(); }
+// Plain text from anything: a list keeps its first entry.
+function str(v) { if (Array.isArray(v)) v = v[0]; return v == null || typeof v === 'object' ? '' : String(v); }
+// Every text field comes back as a string, even from records saved before
+// form values were tidied (a list there used to break the hub).
+const MESSAGE_TEXT = ['name', 'email', 'phone', 'subject', 'message', 'bestTime', 'home'];
+async function messages() {
+  return (await backend.allMessages()).map((m) => {
+    const out = Object.assign({}, m);
+    MESSAGE_TEXT.forEach((k) => { out[k] = str(m[k]); });
+    return out;
+  });
+}
 
 async function addMessage(data) {
   return backend.insertMessage({
     id: uid('msg'),
     kind: ['callback', 'visit'].includes(data.kind) ? data.kind : 'enquiry',
-    name: data.name || '',
-    email: data.email || '',
-    phone: data.phone || '',
-    subject: data.subject || '',
-    message: data.message || '',
-    bestTime: data.bestTime || '',
-    home: data.home || '',
+    name: str(data.name),
+    email: str(data.email),
+    phone: str(data.phone),
+    subject: str(data.subject),
+    message: str(data.message),
+    bestTime: str(data.bestTime),
+    home: str(data.home),
   });
 }
 

@@ -13,7 +13,11 @@
    ============================================================= */
 const crypto = require('crypto');
 
-const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+// With no SESSION_SECRET (e.g. a preview), a key that stays the same across
+// server instances of one deployment, so forms don't fail at random.
+const SECRET = process.env.SESSION_SECRET || (process.env.VERCEL
+  ? crypto.createHash('sha256').update('venza-form|' + (process.env.VERCEL_PROJECT_ID || '') + '|' + (process.env.VERCEL_GIT_COMMIT_SHA || '') + '|' + (process.env.VERCEL_URL || '')).digest('hex')
+  : crypto.randomBytes(32).toString('hex'));
 const COOKIE = 'vc_form';
 const MIN_MS = 3000;
 const MAX_MS = 6 * 60 * 60 * 1000;
@@ -28,7 +32,8 @@ function readCookie(req, name) {
 
 /* Call when rendering a form: returns the hidden-field value. */
 function issue(req, res) {
-  let nonce = readCookie(req, COOKIE);
+  // One value per page view, even when the page has several forms.
+  let nonce = req._formNonce || readCookie(req, COOKIE);
   if (!/^[A-Za-z0-9_-]{22,}$/.test(nonce)) {
     nonce = crypto.randomBytes(18).toString('base64url');
     res.cookie(COOKIE, nonce, {
@@ -37,6 +42,7 @@ function issue(req, res) {
       maxAge: MAX_MS,
     });
   }
+  req._formNonce = nonce;
   const ts = Date.now().toString(36);
   return nonce + '.' + ts + '.' + sign(nonce + '.' + ts);
 }

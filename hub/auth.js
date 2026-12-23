@@ -137,9 +137,24 @@ async function saveUser(user) {
 
 // Who's signed in on this request (or null). Paused, deleted and signed-out
 // people fail here even if their browser still holds an old cookie.
+/* Signing out records the session as ended (a one-way hash of it, until it
+   would have expired anyway), so a copied cookie stops working too. */
+const tokenId = (token) => 'rs-' + crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 40);
+async function endSession(req) {
+  const token = readCookie(req, COOKIE);
+  if (!token) return;
+  const exp = parseInt(String(token).split('.')[3], 10) || Date.now() + SESSION_HOURS * 3600 * 1000;
+  try {
+    await db.records.put('revoked_sessions', tokenId(token), { exp });
+    const now = Date.now();
+    for (const r of await db.records.list('revoked_sessions')) if (!(r.exp > now)) await db.records.remove('revoked_sessions', r.id);
+  } catch (e) { /* the cookie is still cleared */ }
+}
 async function currentUser(req, secret) {
-  const s = readSession(secret, readCookie(req, COOKIE));
+  const token = readCookie(req, COOKIE);
+  const s = readSession(secret, token);
   if (!s) return null;
+  try { if (await db.records.get('revoked_sessions', tokenId(token))) return null; } catch (e) { /* carry on */ }
   const user = await getUser(s.id);
   if (!user || user.status !== 'active') return null;
   if (!user.builtin && (user.sessionVersion || 0) !== s.version) return null;
@@ -178,7 +193,7 @@ async function clearFailures(req, id) {
 
 module.exports = {
   COOKIE, DUMMY_HASH, hashPassword, verifyPassword, passwordProblem, newToken, hashToken,
-  setSessionCookie, clearSessionCookie, currentUser,
+  setSessionCookie, clearSessionCookie, currentUser, endSession,
   allUsers, getUser, findByEmail, saveUser, shapeUser,
   isLockedOut, recordFailure, clearFailures,
 };

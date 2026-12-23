@@ -60,10 +60,13 @@ function addDays(dateStr, n) {
 const weekday = (dateStr) => new Date(dateStr + 'T12:00:00Z').getUTCDay();
 
 // "Thursday 2 October" / "2pm" / "Thursday 2 October at 2pm" — no time-zone maths.
+// "Monday 4 January", with the year added when it isn't this year (UK time),
+// so a date typed in the wrong year can't pass as an ordinary one.
 function dayLabel(dateStr, short) {
-  return new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-GB', {
+  const otherYear = String(dateStr).slice(0, 4) !== ukStamp().slice(0, 4);
+  return new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-GB', Object.assign({
     timeZone: 'UTC', weekday: short ? 'short' : 'long', day: 'numeric', month: short ? 'short' : 'long',
-  });
+  }, otherYear && !short ? { year: 'numeric' } : {}));
 }
 function timeLabel(t) {
   const [h, m] = t.split(':').map(Number);

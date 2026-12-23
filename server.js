@@ -12,6 +12,7 @@ const content = require('./content');
 const { GENERAL_FAQS, faqJsonLd, homeJsonLd } = content;
 const storage = require('./storage');
 const mountHub = require('./hub/routes');
+const formguard = require('./formguard');
 const visits = require('./visits');
 const mailer = require('./mailer');
 const analytics = require('./analytics');
@@ -81,6 +82,28 @@ Object.assign(app.locals, content);
 /* ---------- Middleware ---------- */
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+
+/* Public forms: every value becomes a trimmed plain string of sensible length.
+   A field sent twice, or as an object, can't reach the database or the hub as
+   a list (that used to break the staff Enquiries page), and a field of only
+   spaces counts as empty. Hub forms (/admin) and JSON APIs keep their shape. */
+const LONG_FIELDS = new Set(['message', 'notes', 'needs', 'summary', 'details', 'reason']);
+function cleanPublicBody(body) {
+  const out = {};
+  for (const [k, v] of Object.entries(body || {})) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    let x = Array.isArray(v) ? v.find((y) => typeof y === 'string' && y.trim()) : v;
+    x = typeof x === 'string' ? x : (typeof x === 'number' || typeof x === 'boolean') ? String(x) : '';
+    out[k] = x.replace(/\u0000/g, '').trim().slice(0, LONG_FIELDS.has(k) ? 4000 : 300);
+  }
+  return out;
+}
+app.use((req, res, next) => {
+  if (req.method === 'POST' && !req.path.startsWith('/admin') && !req.path.startsWith('/api/') && req.body && typeof req.body === 'object') req.body = cleanPublicBody(req.body);
+  next();
+});
+const isEmail = (v) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i.test(String(v || ''));
+const isPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 13 && /^[\d\s()+-]+$/.test(String(v)); };
 // Pictures rarely change (uploads get new names), so browsers may keep them
 // for a week; CSS and scripts are re-checked so changes show straight away.
 app.use('/images', express.static(path.join(__dirname, 'public', 'images'), { maxAge: '7d' }));
@@ -134,7 +157,7 @@ function siteUrl(req) {
 function alert(req, res, subject, rows, replyTo, path, to) {
   if (!mailer.configured()) return;
   mailer.alertInbox(to || res.locals.SITE.email, {
-    subject, heading: subject, rows, replyTo,
+    subject, heading: subject, rows, replyTo: isEmail(replyTo) ? replyTo : undefined,
     link: { label: 'Open the staff hub', url: siteUrl(req) + (path || '/admin/enquiries') },
   });
 }
@@ -146,6 +169,8 @@ app.use(wrap(async (req, res, next) => {
   res.locals.SITE = await db.settings();
   // The chat assistant only shows once it has a key to answer with.
   res.locals.chatOn = !!process.env.ANTHROPIC_API_KEY;
+  // Public forms call formTokenFn() for their hidden anti-bot field.
+  res.locals.formTokenFn = () => formguard.issue(req, res);
   // Region filters list the regions the homes are actually in.
   const liveHomes = await db.homes();
   res.locals.homeRegions = [...new Set(liveHomes.map((h) => h.region).filter(Boolean))].sort();
@@ -508,6 +533,7 @@ async function homeLocals(req, res, home, extra) {
 }
 
 // Book a visit to a specific home
+const VISIT_TIMES = ['Any time', 'Morning', 'Afternoon', 'Evening (after 5pm)', 'Weekend'];
 app.post('/care-homes/:id/visit', wrap(async (req, res) => {
   const home = await db.home(req.params.id);
   if (!home) return notFound(res);
@@ -515,17 +541,20 @@ app.post('/care-homes/:id/visit', wrap(async (req, res) => {
   const name = (f.name || '').trim();
   const phone = (f.phone || '').trim();
   const email = (f.email || '').trim();
-  if (f.website) return res.redirect('/care-homes/' + home.id); // honeypot: bots fill every field
-  if (!name || (!phone && !email)) {
-    return res.render('home', await homeLocals(req, res, home, {
-      visitForm: f,
-      visitError: 'Please give us your name and a phone number or email so we can confirm your visit.',
-    }));
-  }
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(f.date || '')
-    ? new Date(f.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  const guard = await formCheck(req, res, 'visit', f);
+  if (guard === 'bot') return res.redirect(303, '/care-homes/' + home.id + '?sent=visit#visit');
+  if (guard) return res.status(400).render('home', await homeLocals(req, res, home, { visitForm: f, visitError: guard }));
+  const today = visits.ukStamp().slice(0, 10);
+  const yearOn = new Date(Date.parse(today) + 366 * 864e5).toISOString().slice(0, 10);
+  const visitError = !name || (!phone && !email) ? 'Please give us your name and a phone number or email so we can confirm your visit.'
+    : email && !isEmail(email) ? 'That email address doesn’t look right.'
+    : phone && !isPhone(phone) ? 'That phone number doesn’t look right.'
+    : f.date && (!/^\d{4}-\d{2}-\d{2}$/.test(f.date) || f.date < today || f.date > yearOn) ? 'Please choose a day from today onwards.'
     : '';
-  const when = [day, f.time].filter(Boolean).join(', ') || 'Any time';
+  if (visitError) return res.status(400).render('home', await homeLocals(req, res, home, { visitForm: f, visitError }));
+  const time = VISIT_TIMES.includes(f.time) ? f.time : 'Any time';
+  const day = f.date ? visits.dayLabel(f.date) : '';
+  const when = [day, time === 'Any time' && day ? '' : time].filter(Boolean).join(', ') || 'Any time';
   await db.addMessage({
     kind: 'visit',
     name,
@@ -548,16 +577,23 @@ app.post('/care-homes/:id/book', wrap(async (req, res) => {
   const home = await db.home(req.params.id);
   if (!home) return notFound(res);
   const f = req.body || {};
-  if (f.website) return res.redirect('/care-homes/' + home.id); // honeypot
   const name = String(f.name || '').trim().slice(0, 120);
   const phone = String(f.phone || '').trim().slice(0, 40);
   const email = String(f.email || '').trim().slice(0, 200);
   const [date, time] = String(f.slot || '').split('|');
   const again = (msg) => homeLocals(req, res, home, { bookForm: f, bookError: msg }).then((l) => res.render('home', l));
 
+  const guard = await formCheck(req, res, 'book', f);
+  if (guard === 'bot') return res.redirect(303, '/care-homes/' + home.id + '#visit');
+  if (guard) return again(guard);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(time || '')) return again('Pick a day and a time for your visit.');
   if (!name || (!phone && !email)) return again('Please give us your name and a phone number or email, so we can reach you if anything changes.');
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return again('That email address doesn’t look right.');
+  if (email && !isEmail(email)) return again('That email address doesn’t look right.');
+  if (!isPhone(phone) && phone) return again('That phone number doesn’t look right.');
+  // Limits on online bookings, so nobody can fill a home's diary or use the
+  // confirmation email to message strangers.
+  if (email && await overLimit('book-email:' + email.toLowerCase(), 2, 24 * 60 * 60 * 1000)) return again('There are already visits booked with that email address. To book another, please call us on ' + ((home.details && home.details.phone) || res.locals.SITE.phone) + '.');
+  if (await overLimit('book-home:' + home.id + ':' + visits.ukStamp().slice(0, 10), 25, 24 * 60 * 60 * 1000)) return again('Online booking for ' + home.name + ' is busy today. Please call us on ' + ((home.details && home.details.phone) || res.locals.SITE.phone) + ' to arrange your visit.');
   if (!(await visits.isOffered(home, date, time))) return again('Sorry — that time has just been taken. Please pick another.');
   const claimId = await visits.claim(home, date, time, { name });
   if (!claimId) return again('Sorry — that time has just been taken. Please pick another.');
@@ -661,16 +697,24 @@ app.get('/careers/contact', wrap(async (req, res) => {
 app.post('/careers/contact', wrap(async (req, res) => {
   const f = req.body || {};
   const homes = await db.homes();
-  if (f.website) return res.redirect('/careers/contact'); // honeypot
+  const guard = await formCheck(req, res, 'careers', f);
+  if (guard === 'bot') return res.redirect(303, '/careers/contact?sent=1');
+  if (guard) return res.status(400).render('careers-contact', { title: 'Contact our recruitment team', homes, form: f, sent: false, error: guard });
   const name = (f.name || '').trim();
   const email = (f.email || '').trim();
   const message = (f.message || '').trim();
-  if (!name || !email || !message) {
-    return res.render('careers-contact', {
+  const missing = [];
+  if (!name) missing.push('your name');
+  if (!isEmail(email)) missing.push(email ? 'a valid email address' : 'your email address');
+  if (f.phone && !isPhone(f.phone)) missing.push('a valid phone number (or leave it blank)');
+  if (!message) missing.push('a short message');
+  if (missing.length) {
+    return res.status(400).render('careers-contact', {
       title: 'Contact our recruitment team', homes, form: f, sent: false,
-      error: 'Please fill in your name, email and a short message.',
+      error: missingText(missing),
     });
   }
+  f.home = (homes.find((h) => h.name === f.home) || {}).name || '';
   await db.addMessage({
     kind: 'enquiry',
     name,
@@ -710,11 +754,21 @@ app.post('/careers/:id/apply', cvUpload, wrap(async (req, res) => {
   const job = await db.job(req.params.id);
   if (!job || job.status !== 'open') return notFound(res);
 
-  const { name, email, phone, rightToWork, message } = req.body || {};
-  const again = (error) => res.status(400).render('job', { title: job.title, job, form: req.body || {}, error });
+  // The CV upload reads the form itself, so it's tidied here rather than by the
+  // shared public-form step.
+  req.body = cleanPublicBody(req.body);
+  const { name, email, phone, rightToWork, message } = req.body;
+  const again = (error) => res.status(400).render('job', { title: job.title, job, form: req.body, error });
+  const guard = await formCheck(req, res, 'apply', req.body);
+  if (guard === 'bot') return res.redirect(303, '/careers/' + encodeURIComponent(job.id) + '/applied');
+  if (guard) return again(guard);
   if (req.fileTooBig) return again('Your CV is larger than ' + CV_MAX_MB + ' MB. Please attach a smaller file (saving it as a PDF usually helps), or send your application without it.');
   if (req.fileRejected) return again('We can’t accept that type of file for a CV. Please attach a PDF, Word (.doc or .docx), RTF, ODT or text file.');
-  if (!name || !email) return again('Please give us your name and email so we can get back to you.');
+  const missing = [];
+  if (!name) missing.push('your name');
+  if (!isEmail(email)) missing.push(email ? 'a valid email address' : 'your email address');
+  if (phone && !isPhone(phone)) missing.push('a valid phone number (or leave it blank)');
+  if (missing.length) return again(missingText(missing));
 
   const cv = await storage.saveCv(req.file);
 
@@ -745,7 +799,7 @@ app.get('/careers/:id/applied', wrap(async (req, res) => {
 // Contact
 async function contactLocals(extra) {
   return Object.assign(
-    { title: 'Contact us', sent: false, form: {}, callbackSent: false, cbForm: {}, homes: await db.homes() },
+    { title: 'Contact us', sent: false, form: {}, callbackSent: false, cbForm: {}, error: '', errorFields: [], cbError: '', homes: await db.homes() },
     extra
   );
 }
@@ -757,35 +811,88 @@ app.get('/contact', wrap(async (req, res) => {
   res.render('contact', await contactLocals(Object.assign(done, about ? { form: { home: about.name, message: 'I’d like to find out more about ' + about.name + '.' } } : {})));
 }));
 
+/* ---------- Public form protection ----------
+   Every public form carries a signed token (it must come from our page, and
+   not be sent within 3 seconds of the page opening) and a hidden field bots
+   fill in. Submissions are also counted in the database, so limits hold on
+   every server. Counts are keyed by a one-way fingerprint, never an address. */
+async function overLimit(key, max, windowMs) {
+  const id = 'rl-' + formguard.fingerprint(key);
+  const now = Date.now();
+  let rec = null;
+  try { rec = await db.records.get('rate_limits', id); } catch (e) { /* treat as empty */ }
+  const next = !rec || now - rec.first > windowMs ? { count: 1, first: now } : { count: rec.count + 1, first: rec.first };
+  try { await db.records.put('rate_limits', id, next); } catch (e) { /* fall back to memory below */ }
+  return next.count > max || !formguard.allow(key, max * 2, windowMs);
+}
+// Returns '' when the form can go ahead, 'bot' for a quiet fake "thanks",
+// or a message to show the person.
+async function formCheck(req, res, kind, f) {
+  if (f.website) return 'bot';
+  const guard = formguard.check(req, f._form);
+  if (guard === 'too-fast') return 'That was sent a little too quickly for us to be sure it came from a person. Please wait a few seconds and press Send again.';
+  if (guard === 'expired') return 'This page was open for a long time, so for security we couldn’t send it. Please check the details and send again.';
+  if (guard) return 'We couldn’t check this form came from our website — this can happen if cookies are blocked. Please try again, or call us on ' + res.locals.SITE.phone + '.';
+  if (await overLimit(kind + ':' + formguard.ipKey(req), 8, 60 * 60 * 1000)) return 'We’ve had several messages from here in the last hour. Please call us on ' + res.locals.SITE.phone + ' instead.';
+  return '';
+}
+
+const CONTACT_SUBJECTS = ['General enquiry', 'Arranging care', 'Arrange a visit', 'Careers'];
+const CALL_TIMES = ['Any time', 'Morning (8am–12pm)', 'Afternoon (12–5pm)', 'Evening (5–8pm)'];
+// "Please add your name and a valid email address."
+function missingText(list) {
+  return 'Please add ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]) + '.';
+}
+
 app.post('/contact', wrap(async (req, res) => {
-  const { name, email, phone, subject, message } = req.body;
-  if (name && email && message) {
-    // Only a real home's name is kept, so the enquiry reaches that home's staff.
-    const home = (await db.homes()).find((h) => h.name === String(req.body.home || ''));
-    await db.addMessage({ name, email, phone, subject, message, home: home ? home.name : '' });
-    alert(req, res, 'New enquiry: ' + (subject || 'General enquiry') + (home ? ' — ' + home.name : ''), [['Name', name], ['Email', email], ['Phone', phone], ['Home', home ? home.name : 'Not chosen'], ['Message', message]], email);
-    return res.redirect(303, '/contact?sent=message#message-sent');
+  const f = req.body;
+  const subject = CONTACT_SUBJECTS.includes(f.subject) ? f.subject : 'General enquiry';
+  const guard = await formCheck(req, res, 'contact', f);
+  if (guard === 'bot') return res.redirect(303, '/contact?sent=message#message-sent');
+  if (guard) return res.status(400).render('contact', await contactLocals({ form: Object.assign({}, f, { subject }), error: guard }));
+  const missing = [];
+  if (!f.name) missing.push('your name');
+  if (!isEmail(f.email)) missing.push(f.email ? 'a valid email address' : 'your email address');
+  if (f.phone && !isPhone(f.phone)) missing.push('a valid phone number (or leave it blank)');
+  if (!f.message) missing.push('a message');
+  if (missing.length) {
+    res.status(400);
+    return res.render('contact', await contactLocals({ form: Object.assign({}, f, { subject }), error: missingText(missing), errorFields: missing }));
   }
-  res.render('contact', await contactLocals({ form: req.body }));
+  // Only a real home's name is kept, so the enquiry reaches that home's staff.
+  const home = (await db.homes()).find((h) => h.name === f.home);
+  await db.addMessage({ name: f.name, email: f.email, phone: f.phone, subject, message: f.message, home: home ? home.name : '' });
+  alert(req, res, 'New enquiry: ' + subject + (home ? ' — ' + home.name : ''), [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Home', home ? home.name : 'Not chosen'], ['Message', f.message]], f.email);
+  res.redirect(303, '/contact?sent=message#message-sent');
 }));
 
 // Request a callback
 app.post('/callback', wrap(async (req, res) => {
-  const { name, phone, time, home } = req.body;
-  if (name && phone) {
-    await db.addMessage({
-      kind: 'callback',
-      name,
-      phone,
-      subject: 'Callback request',
-      bestTime: time || 'Anytime',
-      home: home || '',
-      message: `Please call me back. Best time: ${time || 'Anytime'}.` + (home ? ` Home of interest: ${home}.` : ''),
-    });
-    alert(req, res, 'Callback request: ' + name, [['Name', name], ['Phone', phone], ['Best time', time || 'Anytime'], ['Home', home]]);
-    return res.redirect(303, '/contact?sent=callback#callback-sent');
+  const f = req.body;
+  const time = CALL_TIMES.includes(f.time) ? f.time : 'Any time';
+  const homeRec = (await db.homes()).find((h) => h.name === f.home);
+  const home = homeRec ? homeRec.name : '';
+  const guard = await formCheck(req, res, 'callback', f);
+  if (guard === 'bot') return res.redirect(303, '/contact?sent=callback#callback-sent');
+  if (guard) return res.status(400).render('contact', await contactLocals({ cbForm: { name: f.name, phone: f.phone, time, home }, cbError: guard }));
+  const missing = [];
+  if (!f.name) missing.push('your name');
+  if (!isPhone(f.phone)) missing.push(f.phone ? 'a valid phone number' : 'your phone number');
+  if (missing.length) {
+    res.status(400);
+    return res.render('contact', await contactLocals({ cbForm: { name: f.name, phone: f.phone, time, home }, cbError: missingText(missing) }));
   }
-  res.render('contact', await contactLocals({ cbForm: req.body }));
+  await db.addMessage({
+    kind: 'callback',
+    name: f.name,
+    phone: f.phone,
+    subject: 'Callback request',
+    bestTime: time,
+    home,
+    message: `Please call me back. Best time: ${time}.` + (home ? ` Home of interest: ${home}.` : ''),
+  });
+  alert(req, res, 'Callback request: ' + f.name, [['Name', f.name], ['Phone', f.phone], ['Best time', time], ['Home', home || 'Not chosen']]);
+  res.redirect(303, '/contact?sent=callback#callback-sent');
 }));
 
 /* For professionals: discharge teams, social workers, CHC teams and case
@@ -796,7 +903,6 @@ app.post('/callback', wrap(async (req, res) => {
    Kept in the staff hub (hub record collection "referrals", nothing to
    migrate), with only a short "you have a new referral" email to
    REFERRAL_EMAIL. Nothing about the person is emailed or logged. */
-const formguard = require('./formguard');
 const referrals = require('./referrals');
 
 async function professionalsLocals(req, res, extra) {
@@ -1004,26 +1110,29 @@ async function buildKnowledge() {
   return lines.join('\n');
 }
 
+// Limits, so the paid assistant can't be run up by scripts: only from our own
+// pages, a short history, and a cap per visitor and per day for the whole site.
+const CHAT_PER_HOUR = 20, CHAT_PER_DAY_SITE = 1500;
 app.post('/api/chat', async (req, res) => {
   try {
     const SITE = await db.settings();
+    if (!ANTHROPIC_API_KEY) return res.status(404).json({ error: 'Not available.' });
+    const site = req.get('sec-fetch-site'), origin = req.get('origin');
+    const sameSite = site ? site === 'same-origin' : (!origin || origin === siteUrl(req) || origin === (req.protocol + '://' + req.get('host')));
+    if (!sameSite) return res.status(403).json({ error: 'Not allowed.' });
+    const busy = `Sorry, the assistant is busy just now. Please call us on ${SITE.phone} or use the contact page.`;
+    if (await overLimit('chat:' + formguard.ipKey(req), CHAT_PER_HOUR, 60 * 60 * 1000)) return res.status(429).json({ reply: busy });
+    if (await overLimit('chat-site:' + visits.ukStamp().slice(0, 10), CHAT_PER_DAY_SITE, 24 * 60 * 60 * 1000)) return res.status(429).json({ reply: busy });
+
     const incoming = Array.isArray(req.body && req.body.messages) ? req.body.messages : [];
     // sanitise to {role, content} text turns, cap history length
     const history = incoming
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .slice(-12)
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 1000) }));
 
     if (!history.length || history[history.length - 1].role !== 'user') {
       return res.status(400).json({ error: 'Please include a user message.' });
-    }
-
-    if (!ANTHROPIC_API_KEY) {
-      return res.json({
-        reply:
-          "The assistant isn't switched on yet — it needs an Anthropic API key. " +
-          `In the meantime, call us on ${SITE.phone} or send an enquiry via the contact page.`,
-      });
     }
 
     const system =
@@ -1043,7 +1152,7 @@ app.post('/api/chat', async (req, res) => {
       },
       body: JSON.stringify({
         model: CHAT_MODEL,
-        max_tokens: 1024,
+        max_tokens: 600,
         system,
         messages: history,
       }),

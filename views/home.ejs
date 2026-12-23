@@ -247,6 +247,7 @@
           <% } else if (slots.length) { %>
           <% if (bookError) { %><div class="alert alert--error" role="alert"><%= bookError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/book#visit" method="post" class="book-form" id="bookForm">
+          <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <fieldset class="book-step">
               <legend>1. Choose a day</legend>
               <div class="book-days" role="radiogroup" aria-label="Day" hidden>
@@ -293,8 +294,9 @@
             <summary>None of these times work? Ask for a different time</summary>
             <% if (visitError) { %><div class="alert alert--error" role="alert"><%= visitError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/visit#visit" method="post">
+          <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <div class="grid-2">
-              <div class="field"><label for="v-date">Preferred day</label><input type="date" id="v-date" name="date" value="<%= visitForm.date || '' %>" min="<%= new Date().toISOString().slice(0,10) %>" /></div>
+              <div class="field"><label for="v-date">Preferred day</label><input type="date" id="v-date" name="date" value="<%= visitForm.date || '' %>" min="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) %>" /></div>
               <div class="field"><label for="v-time">Time</label>
                 <select id="v-time" name="time">
                   <% ['Any time','Morning','Afternoon','Evening (after 5pm)','Weekend'].forEach(function(t){ %><option <%= visitForm.time===t?'selected':'' %>><%= t %></option><% }) %>
@@ -318,8 +320,9 @@
           <% } else { %>
           <% if (visitError) { %><div class="alert alert--error" role="alert"><%= visitError %></div><% } %>
           <form action="/care-homes/<%= home.id %>/visit#visit" method="post">
+          <input type="hidden" name="_form" value="<%= formTokenFn() %>" />
             <div class="grid-2">
-              <div class="field"><label for="v-date">Preferred day</label><input type="date" id="v-date" name="date" value="<%= visitForm.date || '' %>" min="<%= new Date().toISOString().slice(0,10) %>" /></div>
+              <div class="field"><label for="v-date">Preferred day</label><input type="date" id="v-date" name="date" value="<%= visitForm.date || '' %>" min="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }) %>" /></div>
               <div class="field"><label for="v-time">Time</label>
                 <select id="v-time" name="time">
                   <% ['Any time','Morning','Afternoon','Evening (after 5pm)','Weekend'].forEach(function(t){ %><option <%= visitForm.time===t?'selected':'' %>><%= t %></option><% }) %>
