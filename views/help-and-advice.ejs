@@ -10,6 +10,7 @@
 
 <section class="section">
   <div class="container">
+    <h2 class="sr-only">Where to start</h2>
     <div class="care-grid">
       <% [
         { href: '/cqc-ratings', t: 'CQC ratings', d: 'The latest Care Quality Commission rating for every home, with links to the full inspection reports.', l: 'See our ratings' },
@@ -40,9 +41,9 @@
       ].forEach(function (g) { %>
       <div class="guide-card">
         <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13ZM4 19.5A2.5 2.5 0 0 0 6.5 22H20"/></svg></div>
-        <h4><%= g.t %></h4>
+        <h3><%= g.t %></h3>
         <p><%= g.d %></p>
-        <a href="<%= g.pdf %>" class="care-card__link" download target="_blank" rel="noopener">Download free
+        <a href="<%= g.pdf %>" class="care-card__link" download target="_blank" rel="noopener">Download free<% var kb = guideKB(g.pdf); if (kb) { %> <span class="dl-meta">(PDF, <%= kb %> KB)</span><% } %>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
         </a>
       </div>

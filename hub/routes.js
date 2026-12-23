@@ -113,6 +113,25 @@ module.exports = function mountHub(app, deps) {
     next();
   });
 
+  /* Hub forms only accept posts sent from the hub itself. The session cookie
+     is already withheld from other sites' forms (SameSite), and this checks
+     what the browser says about where the form came from as well. Requests
+     with neither header (not from a browser page) are left to the session. */
+  app.use('/admin', (req, res, next) => {
+    if (req.method !== 'POST') return next();
+    const site = String(req.headers['sec-fetch-site'] || '');
+    if (site === 'same-origin') return next();
+    if (site === 'cross-site') return res.status(403).send('This form has to be sent from the staff hub itself.');
+    const from = String(req.headers.origin && req.headers.origin !== 'null' ? req.headers.origin : req.headers.referer || '');
+    if (!from) return next();
+    let host = '';
+    try { host = new URL(from).host; } catch (e) { host = ''; }
+    const ok = new Set([String(req.get('host') || '')]);
+    try { ok.add(new URL(siteUrl(req)).host); } catch (e) { /* no SITE_URL */ }
+    if (host && ok.has(host)) return next();
+    return res.status(403).send('This form has to be sent from the staff hub itself.');
+  });
+
   // When a file was turned away for its type, add that to the message shown
   // after the form, so a "Saved" or "Uploaded" never hides it.
   app.use('/admin', (req, res, next) => {
@@ -126,10 +145,29 @@ module.exports = function mountHub(app, deps) {
         url = m ? url.replace(m[0], m[1] + 'done=' + encodeURIComponent(decodeURIComponent(m[2]) + ' But please check: ' + note))
           : url + (url.includes('?') ? '&' : '?') + 'done=' + encodeURIComponent('Please check: ' + note);
       }
+      // Sign the message, so only messages the hub itself wrote are shown
+      // (a link can't make a fake one appear, e.g. "call this number").
+      if (typeof url === 'string') {
+        const m2 = url.match(/([?&])done=([^&#]*)/);
+        if (m2 && !/[?&]ds=/.test(url)) {
+          let msg = ''; try { msg = decodeURIComponent(m2[2]); } catch (e) { msg = ''; }
+          url = url.replace(m2[0], m2[0] + '&ds=' + flashSig(msg));
+        }
+      }
       return status ? redirect(status, url) : redirect(url);
     };
     next();
   });
+  function flashSig(msg) {
+    return require('crypto').createHmac('sha256', String(SESSION_SECRET || '')).update('flash|' + String(msg)).digest('base64url').slice(0, 16);
+  }
+  // The ?done= message to show, or '' if it didn't come from the hub.
+  function flashOf(req) {
+    const msg = typeof req.query.done === 'string' ? req.query.done : '';
+    if (!msg || !SESSION_SECRET) return '';
+    const a = Buffer.from(String(req.query.ds || '')); const b = Buffer.from(flashSig(msg));
+    return a.length === b.length && require('crypto').timingSafeEqual(a, b) ? msg.slice(0, 600) : '';
+  }
 
   /* ---------- Shared helpers ---------- */
   async function log(actor, textLine) {
@@ -201,7 +239,7 @@ module.exports = function mountHub(app, deps) {
       hubHomes: await db.allHomes(),
       AREAS, PRESETS, PRESET_NAMES, LEVEL_WORDS, STEP_WORDS, STEPS,
       mailOn: mailer.configured(),
-      flash: req.query.done || '',
+      flash: flashOf(req),
     });
   }
 
@@ -227,7 +265,7 @@ module.exports = function mountHub(app, deps) {
     if (await auth.currentUser(req, SESSION_SECRET)) return res.redirect('/admin');
     res.render('admin/login', {
       error: null, identifier: '',
-      notice: req.query.done || null,
+      notice: flashOf(req) || null,
       showDemo: !config.IS_PROD,
     });
   }));

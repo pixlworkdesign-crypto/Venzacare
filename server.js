@@ -4,6 +4,7 @@
 
 require('./env'); // local .env (development); real environment variables win
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const multer = require('multer');
@@ -23,10 +24,60 @@ const app = express();
 if (process.env.VERCEL) app.set('trust proxy', true);
 // No page of this site may be shown inside another website's frame
 // (stops "clickjacking" of hub buttons), and browsers mustn't guess file types.
+app.disable('x-powered-by'); // don't advertise the server software
+/* Breadcrumbs for search engines, taken from the trail shown on the page
+   (<div class="crumbs">Home › Find a home › Albany Lodge</div>), so the two
+   always match. Public pages only. */
+const decodeHtml = (t) => String(t).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+function addBreadcrumbLd(html, base, here) {
+  const m = html.match(/<div class="crumbs"[^>]*>([\s\S]*?)<\/div>/);
+  if (!m || !base || html.includes('"BreadcrumbList"')) return html;
+  const items = [];
+  const re = /<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  let a; let rest = m[1];
+  while ((a = re.exec(m[1]))) items.push({ name: decodeHtml(a[2]), url: a[1].startsWith('http') ? a[1] : base + a[1] });
+  rest = decodeHtml(m[1].replace(re, '').replace(/›/g, ' ')).trim();
+  if (rest) items.push({ name: rest, url: here });
+  if (items.length < 2) return html;
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })) };
+  const tag = '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
+  return html.includes('</head>') ? html.replace('</head>', '  ' + tag + '\n</head>') : html;
+}
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/admin')) return next();
+  const render = res.render.bind(res);
+  res.render = function (view, opts, cb) {
+    if (typeof opts === 'function') { cb = opts; opts = {}; }
+    if (cb) return render(view, opts, cb);
+    render(view, opts, (err, html) => {
+      if (err) return req.next(err);
+      if (res.statusCode === 200) html = addBreadcrumbLd(html, res.locals.baseUrl, res.locals.canonical);
+      res.send(html);
+    });
+  };
+  next();
+});
+/* /About-Us and other capitalised copies of a page move to the one lowercase
+   address. Files, photos, the hub and the API keep their exact addresses
+   (sign-in links and uploads can contain capitals). */
+const CASE_EXEMPT = /^\/(admin|api|images|guides|fonts|css|js|uploads|staff-photo|team-photo|manager-photo)(\/|$)/i;
+app.use((req, res, next) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') && /[A-Z]/.test(req.path) && !req.path.includes('.') && !CASE_EXEMPT.test(req.path)) {
+    const q = req.originalUrl.indexOf('?');
+    return res.redirect(301, req.path.toLowerCase() + (q > -1 ? req.originalUrl.slice(q) : ''));
+  }
+  next();
+});
 app.use((req, res, next) => {
   res.set('X-Frame-Options', 'SAMEORIGIN');
   res.set('Content-Security-Policy', "frame-ancestors 'self'");
   res.set('X-Content-Type-Options', 'nosniff');
+  // Other sites only learn which site a visitor came from, never the page.
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Browsers that have seen the site over HTTPS always use HTTPS for a year.
+  if (req.secure || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') {
+    res.set('Strict-Transport-Security', 'max-age=31536000');
+  }
   next();
 });
 const PORT = process.env.PORT || 3000;
@@ -105,10 +156,104 @@ app.use((req, res, next) => {
 const isEmail = (v) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i.test(String(v || ''));
 const isPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 13 && /^[\d\s()+-]+$/.test(String(v)); };
 // Pictures rarely change (uploads get new names), so browsers may keep them
-// for a week; CSS and scripts are re-checked so changes show straight away.
+// for a week. CSS, scripts and fonts are linked as /css/x.css?v=<content hash>
+// (see asset() below): those exact versions can be kept for a year, because a
+// change gives a new address. Without ?v they're re-checked each time.
+const assetHashes = new Map();
+function asset(url) {
+  if (!assetHashes.has(url) || !IS_PROD) {
+    let v = '';
+    try { v = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'public', url))).digest('hex').slice(0, 10); } catch (e) { /* missing file: plain link */ }
+    assetHashes.set(url, v ? url + '?v=' + v : url);
+  }
+  return assetHashes.get(url);
+}
+app.locals.asset = asset;
+const staticOpts = {
+  setHeaders(res) {
+    if (res.req && res.req.query && res.req.query.v) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  },
+};
+/* Smaller copies of the site's own photos, e.g. /img/800/albany/01.webp, made
+   on first request and cached (here and by the hosting's edge), so phones
+   don't download desktop-sized pictures. Uploaded photos stored elsewhere
+   are used as they are. */
+const IMG_WIDTHS = [480, 800, 1200, 1600];
+const imgCache = new Map();
+app.get(/^\/img\/(\d+)\/(.+)$/, wrap(async (req, res) => {
+  const w = parseInt(req.params[0], 10);
+  const rel = decodeURIComponent(req.params[1]);
+  const root = path.join(__dirname, 'public', 'images');
+  const file = path.resolve(root, rel);
+  if (!IMG_WIDTHS.includes(w) || !file.startsWith(root + path.sep) || !/\.(jpe?g|png|webp)$/i.test(file) || !fs.existsSync(file)) return res.status(404).end();
+  const key = w + '|' + rel;
+  let buf = imgCache.get(key);
+  if (!buf) {
+    let sharp = null;
+    try { sharp = require('sharp'); } catch (e) { sharp = null; }
+    if (!sharp) return res.redirect('/images/' + rel);
+    buf = await sharp(file).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
+    if (imgCache.size > 200) imgCache.clear();
+    imgCache.set(key, buf);
+  }
+  res.set('Cache-Control', 'public, max-age=604800, s-maxage=2592000');
+  res.type('image/webp').send(buf);
+}));
+/* Pictures for link previews (Facebook, WhatsApp, Outlook…) as 1200px JPEGs,
+   because some apps don't show WebP. Only pictures the site itself uses:
+   /og/home/<id>.jpg is that home's main photo, /og/site/<key>.jpg one of the
+   site images. A photo stored online (uploads) is fetched from where it's kept. */
+const ogCache = new Map();
+async function photoBuffer(src) {
+  const local = /^\/images\/([^?#]+)$/.exec(String(src || ''));
+  if (local) {
+    const root = path.join(__dirname, 'public', 'images');
+    const file = path.resolve(root, decodeURIComponent(local[1]));
+    return file.startsWith(root + path.sep) && fs.existsSync(file) ? fs.readFileSync(file) : null;
+  }
+  if (!/^https:\/\//.test(String(src || ''))) return null;
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(src, { signal: ctrl.signal });
+    if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    return buf.length <= 15 * 1024 * 1024 ? buf : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function sendOg(res, src) {
+  let buf = ogCache.get(src);
+  if (!buf) {
+    const raw = await photoBuffer(src);
+    if (!raw) return res.status(404).end();
+    let sharp = null;
+    try { sharp = require('sharp'); } catch (e) { sharp = null; }
+    if (!sharp) return res.redirect(src);
+    buf = await sharp(raw).rotate().resize({ width: 1200, withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+    if (ogCache.size > 100) ogCache.clear();
+    ogCache.set(src, buf);
+  }
+  res.set('Cache-Control', 'public, max-age=86400, s-maxage=604800');
+  res.type('image/jpeg').send(buf);
+}
+app.get('/og/home/:id.jpg', wrap(async (req, res) => {
+  const h = (await db.homes()).find((x) => x.id === req.params.id); // live homes only
+  if (!h || !h.photo) return res.status(404).end();
+  return sendOg(res, content.photoSrc(h.photo));
+}));
+app.get('/og/site/:key.jpg', wrap(async (req, res) => {
+  const SITE = await db.settings();
+  if (!content.SITE_IMAGES.some((x) => x.key === req.params.key)) return res.status(404).end();
+  return sendOg(res, content.siteImage(SITE, req.params.key));
+}));
+// The /img address for one of our own pictures, or the picture unchanged.
+app.locals.sized = (src, w) => {
+  const m = /^\/images\/([^?#]+\.(?:jpe?g|png|webp))$/i.exec(String(src || ''));
+  return m && IMG_WIDTHS.includes(w) ? '/img/' + w + '/' + m[1] : src;
+};
 app.use('/images', express.static(path.join(__dirname, 'public', 'images'), { maxAge: '7d' }));
 app.use('/guides', express.static(path.join(__dirname, 'public', 'guides'), { maxAge: '7d' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use('/fonts', express.static(path.join(__dirname, 'public', 'fonts'), { maxAge: '365d', immutable: true }));
+app.use(express.static(path.join(__dirname, 'public'), staticOpts));
 // Visitor stats (no cookies) — see analytics.js.
 app.use(analytics.track());
 app.post('/api/stats/search', (req, res) => { analytics.search(req.body && req.body.q).catch(() => {}); res.status(204).end(); });
@@ -232,7 +377,11 @@ const upload = multer({
 app.get('/', wrap(async (req, res) => {
   const openJobs = await db.openJobs();
   const liveHomes = await db.homes();
+  // Search results show what and where, not just the company name.
+  const where = res.locals.areaText ? 'Care homes in ' + res.locals.areaText : '';
   res.render('index', Object.assign(finderFilters(res.locals.SITE, liveHomes), {
+    title: where && (where + ' · ' + res.locals.SITE.name).length <= 65 ? where : 'Care homes',
+    heroPreload: content.siteImage(res.locals.SITE, 'hero'),
     jsonLd: content.orgJsonLd(res.locals.SITE, res.locals.baseUrl),
     description: 'Venza Care UK runs care homes' + (res.locals.townText ? ' in ' + res.locals.townText : '') + ' — residential, nursing, dementia, respite and end-of-life care. See CQC ratings and book a visit.',
     homes: await db.homes(),
@@ -286,8 +435,11 @@ app.get('/about-us', (req, res) => {
   });
 });
 
+// Each guide's size, for the download links ("PDF, 64 KB").
+const guideKB = (pdf) => { try { return Math.max(1, Math.round(fs.statSync(path.join(__dirname, 'public', pdf)).size / 1024)); } catch (e) { return 0; } };
 app.get('/help-and-advice', (req, res) => {
   res.render('help-and-advice', {
+    guideKB,
     title: 'Help & advice',
     description: 'Help with choosing a care home: CQC ratings, answers to common questions and free guides for families.',
   });
@@ -971,13 +1123,30 @@ app.post('/professionals/refer', wrap(async (req, res) => {
 
 /* Google for Jobs listing for a vacancy. Salary is only included when it can
    be read as numbers, so nothing misleading is published. */
+// "£12.50 – £13.20 an hour" → {min, max, unit}; "£25,000 plus £2,000 bonus" →
+// just 25,000 (anything after plus/bonus/+ is extra pay, not the range).
+function salaryRange(text) {
+  const t = String(text || '').replace(/,/g, '').split(/\bplus\b|\bbonus\b|\+|\bwith\b|\binc(?:luding)?\b|\bOTE\b/i)[0];
+  const num = (m, k) => parseFloat(m) * (k ? 1000 : 1);
+  const range = t.match(/£?\s*(\d+(?:\.\d+)?)\s*(k)?\s*(?:-|–|—|to)\s*£?\s*(\d+(?:\.\d+)?)\s*(k)?/i);
+  let min, max;
+  if (range) { min = num(range[1], range[2]); max = num(range[3], range[4] || range[2]); }
+  else {
+    const one = t.match(/£?\s*(\d+(?:\.\d+)?)\s*(k)?/i);
+    if (!one) return null;
+    min = max = num(one[1], one[2]);
+  }
+  if (!(min > 0) || !(max >= min)) return null;
+  const unit = /hour|\bph\b|p\/h|hourly/i.test(text) ? 'HOUR' : /week/i.test(text) ? 'WEEK' : /month/i.test(text) ? 'MONTH' : /day|shift/i.test(text) ? 'DAY' : 'YEAR';
+  return { min, max, unit };
+}
 function jobJsonLd(job, SITE, home) {
+  const day = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ''; };
   const data = {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: job.title,
     description: [job.description, ...(job.responsibilities || []), ...(job.requirements || [])].join('\n'),
-    datePosted: new Date(job.postedAt || Date.now()).toISOString().slice(0, 10),
     employmentType: /part/i.test(job.employmentType) ? 'PART_TIME' : /full/i.test(job.employmentType) ? 'FULL_TIME' : 'OTHER',
     hiringOrganization: { '@type': 'Organization', name: SITE.name },
     jobLocation: {
@@ -990,17 +1159,18 @@ function jobJsonLd(job, SITE, home) {
       },
     },
   };
-  const nums = (job.salary || '').replace(/,/g, '').match(/\d+(\.\d+)?/g);
-  if (nums) {
+  // The real posting date only — never "today", which made old jobs look new.
+  const posted = day(job.postedAt) || day(job.updatedAt);
+  if (posted) data.datePosted = posted;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(job.closingDate || ''))) data.validThrough = job.closingDate + 'T23:59:59';
+  const pay = salaryRange(job.salary);
+  if (pay) {
     data.baseSalary = {
       '@type': 'MonetaryAmount',
       currency: 'GBP',
-      value: {
-        '@type': 'QuantitativeValue',
-        minValue: parseFloat(nums[0]),
-        maxValue: parseFloat(nums[nums.length - 1]),
-        unitText: /hour/i.test(job.salary) ? 'HOUR' : 'YEAR',
-      },
+      value: pay.min === pay.max
+        ? { '@type': 'QuantitativeValue', value: pay.min, unitText: pay.unit }
+        : { '@type': 'QuantitativeValue', minValue: pay.min, maxValue: pay.max, unitText: pay.unit },
     };
   }
   return data;
@@ -1018,23 +1188,33 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', wrap(async (req, res) => {
   const base = siteUrl(req);
-  const paths = ['/', '/about-us', '/our-care', '/help-and-advice', ...(res.locals.hasTeam ? ['/our-team'] : []), '/care-homes', '/compare', '/cqc-ratings', '/faqs', '/professionals', '/careers', '/contact',
-    '/privacy', '/cookies', '/accessibility'];
-  (await db.homes()).forEach((h) => paths.push('/care-homes/' + h.id));
-  (await db.openJobs()).forEach((j) => paths.push('/careers/' + j.id));
+  // [path, last changed] — a date only where we actually know it.
+  const day = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString().slice(0, 10) : ''; };
+  const legal = day(new Date(LEGAL_UPDATED + ' 12:00 UTC'));
+  const entries = ['/', '/about-us', '/our-care', '/help-and-advice', ...(res.locals.hasTeam ? ['/our-team'] : []), '/care-homes', '/compare', '/cqc-ratings', '/faqs', '/professionals', '/careers', '/careers/contact', '/contact']
+    .map((p) => [p, '']).concat([['/privacy', legal], ['/cookies', legal], ['/accessibility', legal]]);
+  (await db.homes()).forEach((h) => entries.push(['/care-homes/' + h.id, day(h.updatedAt)]));
+  (await db.openJobs()).forEach((j) => entries.push(['/careers/' + j.id, day(j.updatedAt) || day(j.postedAt)]));
   const esc = (u) => u.replace(/&/g, '&amp;');
   res.type('application/xml').send(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      paths.map((p) => '  <url><loc>' + esc(base + p) + '</loc></url>').join('\n') +
+      entries.map(([p, d]) => '  <url><loc>' + esc(base + p) + '</loc>' + (d ? '<lastmod>' + d + '</lastmod>' : '') + '</url>').join('\n') +
       '\n</urlset>\n'
   );
 }));
 
 // Is the database connected? Plain-English answers, no secrets.
+// Public answer: just OK (200) or a problem (503), for uptime monitors.
+// The setup details are only shown to someone signed in to the staff hub
+// with access to all homes.
 app.get('/api/health', wrap(async (req, res) => {
   const h = await db.health();
   const siteProblem = siteUrlProblem();
   if (siteProblem) h.problems.push(siteProblem);
+  res.set('Cache-Control', 'no-store');
+  let me = null;
+  if (!HUB_SEALED) { try { me = await require('./hub/auth').currentUser(req, SESSION_SECRET); } catch (e) { me = null; } }
+  if (!me || me.homes !== 'all') return res.status(h.ok ? 200 : 503).type('text/plain').send(h.ok ? 'OK' : 'Not OK');
   res.status(h.ok ? 200 : 503).json({
     ok: h.ok,
     database: h.backend === 'postgres' ? 'Supabase / Postgres' : 'local file (not persistent)',
@@ -1213,7 +1393,9 @@ mountHub(app, {
    404 + errors
    ============================================================= */
 function notFound(res) {
-  res.status(404).render('404', { title: 'Page not found' });
+  // A missing page isn't the main copy of anything, so no canonical link,
+  // and search engines are told not to list it.
+  res.status(404).render('404', { title: 'Page not found', canonical: '', noindex: true });
 }
 
 app.use((req, res) => notFound(res));

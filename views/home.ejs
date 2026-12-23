@@ -47,7 +47,7 @@
   </ul></div>
 </nav>
 
-<link rel="stylesheet" href="/css/team.css" />
+<% if (hasManager) { %><link rel="stylesheet" href="<%= asset('/css/team.css') %>" /><% } %>
 <div class="home-body">
   <div class="container">
 
@@ -59,9 +59,11 @@
           <% if (home.gallery && home.gallery.length) { %>
           <div class="gallery-grid">
             <% home.gallery.forEach(function(g, gi){ %>
-            <button type="button" class="gallery-item" data-full="<%= photoSrc(g) %>" aria-label="View photo <%= gi+1 %> of <%= home.gallery.length %>" style="background-image:url('<%= photoSrc(g) %>');"></button>
+            <%# The first photos load straight away; the rest as they scroll into view (see main.js). %>
+            <button type="button" class="gallery-item" data-full="<%= photoSrc(g) %>" aria-label="View photo <%= gi+1 %> of <%= home.gallery.length %>"<% if (gi < 4) { %> style="background-image:url('<%= sized(photoSrc(g), 800) %>');"<% } else { %> data-bg="<%= sized(photoSrc(g), 800) %>"<% } %>></button>
             <% }) %>
           </div>
+          <% if (home.gallery.length > 4) { %><noscript><style><% home.gallery.slice(4).forEach(function (g) { var u = sized(photoSrc(g), 800); %>.gallery-item[data-bg="<%= u %>"]{background-image:url('<%= u %>')}<% }) %></style></noscript><% } %>
           <% } %>
         </div>
         <aside class="key-facts" aria-label="Key details">
@@ -200,7 +202,7 @@
           <p style="margin-top:0;">The Care Quality Commission is the independent regulator of health and social care in England. <% if (cqcLabel(home) === 'Not yet rated') { %><%= home.name %> is registered with the CQC and has not yet been given a rating.<% } else { %>Its inspectors rated <%= home.name %> <strong><%= cqcLabel(home) %></strong>.<% } %></p>
           <a class="btn btn--ghost btn--sm" href="<%= cqcReportUrl(home) %>" target="_blank" rel="noopener">Read the full CQC report<span class="sr-only"> (opens in a new tab)</span></a>
           <% if (d.cqcLocationId) { %>
-          <div class="cqc-widget"><script src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
+          <div class="cqc-widget"><script async src="https://www.cqc.org.uk/sites/all/modules/custom/cqc_widget/widget.js?data-id=<%= encodeURIComponent(d.cqcLocationId) %>&data-host=https://www.cqc.org.uk&type=location"></script></div>
           <% } %>
         </div>
       </div>

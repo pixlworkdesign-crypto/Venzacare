@@ -82,9 +82,17 @@ function sign(secret, payload) {
   return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
 }
 
+/* The emergency login has no stored account, so its "version" comes from
+   the emergency user name and password: changing either (or removing them)
+   ends every emergency-login session straight away. */
+function builtinVersion() {
+  const v = (process.env.ADMIN_USER || '').trim() + '\n' + (process.env.ADMIN_PASS || '').trim();
+  return parseInt(crypto.createHash('sha256').update('builtin|' + v).digest('hex').slice(0, 12), 16);
+}
+
 function sessionToken(secret, user) {
   const exp = Date.now() + SESSION_HOURS * 3600 * 1000;
-  const payload = ['v2', user.id, user.sessionVersion || 0, exp].join('.');
+  const payload = ['v2', user.id, user.builtin ? builtinVersion() : user.sessionVersion || 0, exp].join('.');
   return payload + '.' + sign(secret, payload);
 }
 
@@ -171,7 +179,7 @@ async function currentUser(req, secret) {
   try { if (await db.records.get('revoked_sessions', tokenId(token))) return null; } catch (e) { /* carry on */ }
   const user = await getUser(s.id);
   if (!user || user.status !== 'active') return null;
-  if (!user.builtin && (user.sessionVersion || 0) !== s.version) return null;
+  if ((user.builtin ? builtinVersion() : user.sessionVersion || 0) !== s.version) return null;
   return user;
 }
 
