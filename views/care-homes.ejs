@@ -68,6 +68,7 @@
     </div>
 
     <p class="alert alert--error" id="locMsg" role="status" hidden></p>
+    <h2 class="sr-only">Homes</h2>
     <p class="search-note" id="searchNote" role="status" hidden></p>
     <div class="homes-grid">
       <% homes.forEach(function(h){ %><%- include('partials/home-card', { h: h, hidden: shownIds.indexOf(h.id) === -1 }) %><% }) %>

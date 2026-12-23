@@ -329,7 +329,7 @@ textarea { resize: vertical; min-height: 120px; }
 .guides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
 .guide-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem; box-shadow: var(--shadow-sm); }
 .guide-card .ic { color: var(--gold-600); margin-bottom: 0.8rem; }
-.guide-card h4 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+.guide-card h3, .guide-card h4 { font-size: 1.05rem; margin-bottom: 0.4rem; }
 .guide-card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 0.9rem; }
 
 /* ---------- Testimonials ---------- */
@@ -401,7 +401,7 @@ textarea { resize: vertical; min-height: 120px; }
 .prose ul { padding-left: 1.2rem; }
 .prose li { margin-bottom: 0.5rem; }
 .apply-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.8rem; box-shadow: var(--shadow-md); position: sticky; top: 96px; }
-.apply-card h3 { font-size: 1.3rem; }
+.apply-card h3, .apply-card h2.card-h { font-size: 1.3rem; }
 .job-facts { list-style: none; padding: 0; margin: 0 0 1.5rem; }
 .job-facts li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
 .job-facts li span:first-child { color: var(--muted); }
@@ -416,7 +416,7 @@ textarea { resize: vertical; min-height: 120px; }
 /* ---------- Footer ---------- */
 .footer { background: var(--green-900); color: rgba(255,255,255,0.78); padding: 3.5rem 0 2rem; margin-top: auto; }
 .footer__grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 2rem; }
-.footer h4 { color: #fff; font-family: var(--font-body); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
+.footer h4, .footer h2.footer__h { color: #fff; font-family: var(--font-body); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
 .footer a { color: rgba(255,255,255,0.78); display: block; padding: 0.25rem 0; font-size: 0.93rem; }
 .footer a:hover { color: var(--gold-400); }
 .footer__brand { font-family: var(--font-display); font-size: 1.4rem; color: #fff; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.8rem; }

@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
-<link rel="stylesheet" href="/css/team.css" />
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="<%= asset('/css/team.css') %>" />
+<link rel="stylesheet" href="<%= asset('/css/fonts-caveat.css') %>" />
 <% var d = home.details || {}, T = team, M = T.manager;
    var ini = function (n) { return String(n).split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase(); };
    var tel = T.phone.replace(/\s/g, ''), base = '/care-homes/' + home.id;
@@ -173,5 +173,5 @@
   </div>
 </section>
 </div>
-<script src="/js/team.js" defer></script>
+<script src="<%= asset('/js/team.js') %>" defer></script>
 <%- include('partials/footer') %>

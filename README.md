@@ -109,8 +109,9 @@ list. At minimum:
 
 **4. Check it worked**
 
-Open `/api/health` on the live site. It says whether the database is connected
-and, if not, what's wrong in plain English. The admin dashboard shows the same
+Sign in to the staff hub, then open `/api/health` on the live site. It says
+whether the database is connected and, if not, what's wrong in plain English.
+(Anyone not signed in just sees `OK`, or `Not OK` with status 503.) The admin dashboard shows the same
 warning at the top.
 
 ### Updating an existing database

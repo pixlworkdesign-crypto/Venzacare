@@ -13,7 +13,8 @@
 <div class="lp">
 
 <!-- HERO: a real photo, the promise, and the two things people come to do -->
-<section class="lp-hero" aria-labelledby="heroTitle" style="--hero: url('<%= siteImage(SITE, 'hero') %>')">
+<% var heroSrc = siteImage(SITE, 'hero'); %>
+<section class="lp-hero" aria-labelledby="heroTitle" style="--hero: url('<%= sized(heroSrc, 1600) %>'); --hero-sm: url('<%= sized(heroSrc, 800) %>')">
   <div class="container lp-hero__in">
     <h1 id="heroTitle"><%= T.heroTitle %></h1>
     <p class="lp-hero__btns">

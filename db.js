@@ -210,6 +210,7 @@ function createPgBackend(rawConnectionString) {
     gallery: r.gallery || [],
     sortOrder: r.sort_order,
     details: r.details || {},
+    updatedAt: r.updated_at || null,
   });
 
   const toJob = (r) => ({
@@ -229,6 +230,7 @@ function createPgBackend(rawConnectionString) {
     status: r.status,
     featured: r.featured,
     postedAt: r.posted_at,
+    updatedAt: r.updated_at || null,
   });
 
   const toApplication = (r) => ({

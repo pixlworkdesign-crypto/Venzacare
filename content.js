@@ -315,7 +315,28 @@ function orgJsonLd(SITE, base) {
     logo: base + '/images/logo.png',
     telephone: SITE.phone,
     email: SITE.email,
-    address: { '@type': 'PostalAddress', streetAddress: SITE.address, addressCountry: 'GB' },
+    address: splitAddress(SITE.address, SITE.name, SITE.legalName),
+  };
+}
+
+/* "Venza Care UK Ltd, 1 Croydon Gateway, Croydon CR0 2AB" → street, town and
+   postcode as separate fields. The company name at the start is left out.
+   Anything that can't be read that way is passed on whole, as before. */
+function splitAddress(address, ...names) {
+  const whole = { '@type': 'PostalAddress', streetAddress: address || undefined, addressCountry: 'GB' };
+  const text = String(address || '').replace(/\s+/g, ' ').trim();
+  const pc = text.match(/,?\s*([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\s*$/i);
+  if (!pc) return whole;
+  let parts = text.slice(0, pc.index).split(',').map((x) => x.trim()).filter(Boolean);
+  const own = names.filter(Boolean).map((n) => n.toLowerCase());
+  parts = parts.filter((x, i) => !(i === 0 && (own.includes(x.toLowerCase()) || /\b(ltd|limited|plc|llp)\.?$/i.test(x))));
+  if (parts.length < 2) return whole;
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: parts.slice(0, -1).join(', '),
+    addressLocality: parts[parts.length - 1],
+    postalCode: pc[1].toUpperCase(),
+    addressCountry: 'GB',
   };
 }
 

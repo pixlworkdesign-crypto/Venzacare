@@ -5,9 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign in · Venza Care staff hub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="<%= asset('/css/fonts-hub.css') %>" />
+  <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
 </head>
 <body>
   <div class="login-wrap">
@@ -37,6 +36,6 @@
       </script>
     </div>
   </div>
-  <script src="/js/password-toggle.js"></script>
+  <script src="<%= asset('/js/password-toggle.js') %>"></script>
 </body>
 </html>
