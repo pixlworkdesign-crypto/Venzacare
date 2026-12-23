@@ -44,7 +44,7 @@
     </div>
     <h3><%= p.title %></h3>
     <p class="hub-post__body"><%= p.body %></p>
-    <p class="hint"><%= p.authorName %> · <%= new Date(p.createdAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) %><% if (p.expiresOn) { %> · up until <%= new Date(p.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><% } %></p>
+    <p class="hint"><%= p.author %> · <%= new Date(p.createdAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) %><% if (p.expiresOn) { %> · up until <%= new Date(p.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><% } %><% if (p.editedAt) { %> · edited<% } %></p>
     <div class="hub-post__foot">
       <% if (p.mustRead) { %>
         <% if (canPost) { %>
@@ -58,12 +58,24 @@
       <% if (canPost) { %>
       <span class="hub-post__tools">
         <form action="/admin/noticeboard/<%= p.id %>/pin" method="post"><button class="btn btn--quiet btn--sm"><%= p.pinned ? 'Unpin' : 'Pin' %></button></form>
-        <% if (me.homes === 'all' || p.authorId === me.id) { %>
+        <% if (p.canChange) { %>
         <form action="/admin/noticeboard/<%= p.id %>/delete" method="post" data-confirm="Remove this post for everyone?"><button class="btn btn--quiet btn--sm">Remove</button></form>
         <% } %>
       </span>
       <% } %>
     </div>
+    <% if (canPost && p.canChange) { %>
+    <details class="hub-mini hub-post__edit">
+      <summary>Edit</summary>
+      <form action="/admin/noticeboard/<%= p.id %>/edit" method="post" class="admin-form">
+        <div class="field"><label for="e-title-<%= p.id %>">Title</label><input id="e-title-<%= p.id %>" name="title" maxlength="140" required value="<%= p.title %>" /></div>
+        <div class="field"><label for="e-body-<%= p.id %>">Message</label><textarea id="e-body-<%= p.id %>" name="body" rows="5" required><%= p.body %></textarea></div>
+        <div class="field" style="max-width:16rem"><label for="e-exp-<%= p.id %>">Take down on (optional)</label><input id="e-exp-<%= p.id %>" name="expiresOn" type="date" value="<%= p.expiresOn || '' %>" /></div>
+        <p class="hint">Saving won’t email anyone again.</p>
+        <div><button class="btn btn--primary btn--sm" type="submit">Save changes</button></div>
+      </form>
+    </details>
+    <% } %>
   </article>
   <% }) %>
 </div>

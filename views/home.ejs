@@ -195,7 +195,7 @@
         <div class="cqc-box__rating <%= cqcClass(home) %>">
           <span class="cqc-box__label">Care Quality Commission</span>
           <strong><%= cqcLabel(home) %></strong>
-          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Latest report: <%= d.cqcRatedOn %></span><% } %>
+          <% if (d.cqcRatedOn) { %><span class="cqc-box__date">Latest report: <%= cqcDate(d.cqcRatedOn) %></span><% } %>
         </div>
         <div>
           <p style="margin-top:0;">The Care Quality Commission is the independent regulator of health and social care in England. <% if (cqcLabel(home) === 'Not yet rated') { %><%= home.name %> is registered with the CQC and has not yet been given a rating.<% } else { %>Its inspectors rated <%= home.name %> <strong><%= cqcLabel(home) %></strong>.<% } %></p>

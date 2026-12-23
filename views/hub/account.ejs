@@ -11,7 +11,9 @@
     <div class="panel__head"><h2>Your details</h2></div>
     <div class="panel__body">
       <div class="field"><label for="a-title">Job title</label><input id="a-title" name="title" value="<%= me.title %>" /></div>
-      <div class="field"><label for="a-phone">Work phone</label><input id="a-phone" name="phone" type="tel" value="<%= me.phone %>" /></div>
+      <div class="field"><label for="a-phone">Work phone</label><input id="a-phone" name="phone" type="tel" value="<%= me.phone %>" aria-describedby="a-phone-hint" />
+        <label class="check-inline" style="margin-top:.5rem;"><input type="checkbox" name="phoneInDirectory" value="1" <%= me.phoneInDirectory ? 'checked' : '' %> /> Show it to all staff in the directory</label>
+        <span class="hint" id="a-phone-hint">Without the tick, only managers for your home can see it.</span></div>
       <button class="btn btn--primary" type="submit">Save</button>
     </div>
   </form>

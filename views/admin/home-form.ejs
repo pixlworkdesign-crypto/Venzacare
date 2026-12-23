@@ -50,7 +50,7 @@
         <div class="field">
           <span class="label">Types of care offered</span>
           <div class="check-grid">
-            <% careTypes.forEach(function(c){ %><label><input type="checkbox" name="careTypes" value="<%= c %>" <%= home.careTypes.indexOf(c) > -1 ? 'checked' : '' %> /> <%= c %></label><% }) %>
+            <% careTypes.forEach(function(c){ var shown = String(c).replace(/(\s|-)([A-Z])([a-z]+)/g, function (m, sp, a, b) { return sp + a.toLowerCase() + b; }); %><label><input type="checkbox" name="careTypes" value="<%= c %>" <%= home.careTypes.indexOf(c) > -1 ? 'checked' : '' %> /> <%= shown %></label><% }) %>
           </div>
         </div>
       </div>
@@ -166,7 +166,8 @@
             <% ['Outstanding','Good','Requires improvement','Inadequate','Registered'].forEach(function(r){ %><option value="<%= r %>" <%= sel(home.cqc, r) %>><%= r === 'Registered' ? 'Not yet rated' : r %></option><% }) %>
           </select>
         </div>
-        <div class="field"><label for="cqcRatedOn">Date of latest report</label><input type="text" id="cqcRatedOn" name="cqcRatedOn" value="<%= d.cqcRatedOn %>" placeholder="e.g. 12 March 2026" /></div>
+        <% var cqcIso = cqcDateIso(d.cqcRatedOn); %>
+        <div class="field"><label for="cqcRatedOn">Date of latest report</label><input type="date" id="cqcRatedOn" name="cqcRatedOn" value="<%= cqcIso %>" /><% if (d.cqcRatedOn && !cqcIso) { %><input type="hidden" name="cqcRatedOnOld" value="<%= d.cqcRatedOn %>" /><span class="hint">Saved as “<%= d.cqcRatedOn %>”. Pick the date to replace it.</span><% } %></div>
       </div>
       <div class="field"><label for="cqcLocationId">CQC location ID</label><input type="text" id="cqcLocationId" name="cqcLocationId" value="<%= d.cqcLocationId %>" placeholder="e.g. 1-123456789" /></div>
     </div>
@@ -204,7 +205,7 @@
         <div class="field"><label for="reviewCount">Number of reviews shown there</label><input type="text" id="reviewCount" name="reviewCount" value="<%= d.reviewCount %>" placeholder="e.g. 42" /></div>
       </div>
       <div class="grid-2">
-        <div class="field"><label for="reviewSource">Where the score comes from</label><input id="reviewSource" name="reviewSource" list="reviewSources" value="<%= d.reviewSource %>" maxlength="60" placeholder="Blank: carehome.co.uk, or Google if only that link is set" /><datalist id="reviewSources"><option value="carehome.co.uk"></option><option value="Google"></option></datalist></div>
+        <div class="field"><label for="reviewSource">Where the score comes from</label><input id="reviewSource" name="reviewSource" list="reviewSources" value="<%= d.reviewSource %>" maxlength="60" placeholder="Blank: carehome.co.uk" aria-describedby="reviewSource-hint" /><span class="hint" id="reviewSource-hint">Or Google, if only the Google link is filled in.</span><datalist id="reviewSources"><option value="carehome.co.uk"></option><option value="Google"></option></datalist></div>
         <div class="field"><label for="reviewMax">Score out of</label><input id="reviewMax" name="reviewMax" inputmode="decimal" value="<%= d.reviewMax %>" maxlength="5" placeholder="Blank: 10 (5 for Google)" /></div>
       </div>
       <div class="grid-2">
@@ -217,9 +218,9 @@
         <span class="label">Reviews from families</span>
         <p class="hint">Only add words a family has written to us and agreed we can publish. Untick “OK to publish” to keep one off the website.</p>
         <div class="quotes">
-          <% (d.testimonials || []).concat([{}, {}]).forEach(function (t, n) { %>
+          <% var tRows = (d.testimonials || []).concat([{}, {}]); tRows.forEach(function (t, n) { %>
           <div class="quote-row">
-            <textarea name="tq_<%= n %>" rows="2" maxlength="600" aria-label="Review <%= n + 1 %>" <%- t.quote ? '' : 'placeholder="e.g. The staff are fantastic and always make us feel welcome."' %>><%= t.quote || '' %></textarea>
+            <textarea name="tq_<%= n %>" rows="2" maxlength="600" aria-label="Review <%= n + 1 %>" <%- t.quote ? '' : 'placeholder="The family’s words, e.g. The staff always make us feel welcome."' %>><%= t.quote || '' %></textarea>
             <div class="quote-row__meta">
               <input name="tname_<%= n %>" value="<%= t.name || '' %>" maxlength="40" aria-label="Name" placeholder="Name, e.g. Andrea G" />
               <input name="tby_<%= n %>" value="<%= t.by || '' %>" maxlength="80" aria-label="Who they are" placeholder="e.g. Daughter of resident" />
@@ -230,6 +231,7 @@
           </div>
           <% }) %>
         </div>
+        <button type="button" class="btn btn--ghost btn--sm" data-add-review hidden>Add another review</button>
       </div>
     </div>
   </div>
@@ -250,7 +252,7 @@
 </form>
 
 <% if (!isNew && canHomes && me.homes === 'all') { %>
-<div class="panel" style="margin-bottom:3rem;">
+<div class="panel panel--danger-zone">
   <div class="panel__head"><h2>Delete this home</h2></div>
   <div class="panel__body">
     <% if (!home.details.archived) { %><p class="muted" style="margin:0;">Make the home a draft first.</p>

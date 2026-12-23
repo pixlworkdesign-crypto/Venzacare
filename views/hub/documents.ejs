@@ -50,6 +50,14 @@
                   <button class="btn btn--sm btn--primary">Upload new version</button>
                 </form>
               </details>
+              <details class="hub-mini hub-replace"><summary class="btn btn--sm btn--muted">Edit details</summary>
+                <form action="/admin/documents/<%= d.id %>/details" method="post" class="hub-doc-details">
+                  <div class="field"><label for="dn-<%= d.id %>">Name</label><input id="dn-<%= d.id %>" name="name" maxlength="140" required value="<%= d.name %>" /></div>
+                  <div class="field"><label for="df-<%= d.id %>">Folder</label><select id="df-<%= d.id %>" name="folder"><% folders.forEach(function (f) { %><option <%= f === d.folder ? 'selected' : '' %>><%= f %></option><% }) %></select></div>
+                  <div class="field"><label for="dv-<%= d.id %>">Who can see it</label><select id="dv-<%= d.id %>" name="visibleTo"><option value="everyone">Everyone</option><option value="managers" <%= d.visibleTo === 'managers' ? 'selected' : '' %>>Managers only</option></select></div>
+                  <button class="btn btn--sm btn--primary">Save</button>
+                </form>
+              </details>
               <form action="/admin/documents/<%= d.id %>/delete" method="post" class="inline-form" data-confirm="Delete “<%= d.name.replace(/"/g, '') %>” and all its versions?"><button class="btn btn--sm btn--danger">Delete</button></form>
               <% } %>
             </div>
@@ -61,7 +69,7 @@
   </div>
   <% }) %>
 <% } else { %>
-  <% if (!me.builtin) { %>
+  <% if (!me.builtin || (canEditCerts && uploadFor.length)) { %>
   <details class="hub-card hub-compose" <%= certs.length ? '' : 'open' %>>
     <summary>Upload a certificate</summary>
     <form action="/admin/certificates" method="post" enctype="multipart/form-data" class="admin-form">
@@ -71,7 +79,7 @@
       </div>
       <div class="grid-2">
         <% if (canEditCerts && uploadFor.length) { %>
-        <div class="field"><label for="c-who">Whose certificate?</label><select id="c-who" name="userId"><option value="<%= me.id %>">Mine</option><% uploadFor.forEach(function (u) { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select></div>
+        <div class="field"><label for="c-who">Whose certificate?</label><select id="c-who" name="userId"><% if (!me.builtin) { %><option value="<%= me.id %>">Mine</option><% } %><% uploadFor.forEach(function (u) { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select></div>
         <% } %>
         <div class="field"><label for="c-file">Photo or PDF of the certificate</label><input id="c-file" name="file" type="file" required accept="<%= certTypes %>" capture="environment" /></div>
       </div>

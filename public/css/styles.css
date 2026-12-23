@@ -174,6 +174,9 @@ h1, h2, h3, h4 {
 .nav__links a:not(.btn):hover::after, .nav__links a.is-active::after { width: 100%; }
 .nav__phone { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; flex: none; }
 .nav__links .btn { flex: none; }
+.btn-ico { flex: none; }
+.field .check-inline { display: flex; flex-direction: row; align-items: center; gap: .45rem; font-weight: 500; color: var(--ink); }
+.field .check-inline input { width: auto; flex: none; margin: 0; }
 .nav-toggle { display: none; background: none; border: 0; cursor: pointer; padding: 0.4rem; }
 .nav-toggle span { display: block; width: 24px; height: 2px; background: var(--green-900); margin: 5px 0; transition: 0.2s; }
 
@@ -1295,6 +1298,11 @@ a.contact-list__value:hover { color: var(--green-500); }
 .hub-replace { position: relative; }
 .hub-replace summary { list-style: none; }
 .hub-replace[open] .hub-inline { position: absolute; right: 0; top: 110%; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; box-shadow: var(--shadow-md); width: 320px; }
+/* Edit details opens under the row's buttons (a pop-out would be clipped by the table). */
+.row-actions:has(.hub-doc-details) { flex-wrap: wrap; }
+.hub-replace:has(> .hub-doc-details)[open] { flex-basis: 100%; order: 9; }
+.hub-replace[open] .hub-doc-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: .5rem; align-items: end; margin-top: .5rem; padding: .8rem; background: var(--paper, #fff); border: 1px solid var(--line); border-radius: 10px; text-align: left; }
+.hub-doc-details .field { margin: 0; }
 .hub-checks { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.35rem 0; }
 .hub-checks label { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; }
 .hub-checks input { width: auto; accent-color: var(--green-700); }
@@ -1345,6 +1353,7 @@ a.hub-who:hover strong { text-decoration: underline; }
   .hub-log li { grid-template-columns: 1fr; gap: 0.1rem; }
   .hub-track span { font-size: 0.66rem; }
   .hub-replace[open] .hub-inline { position: static; width: auto; }
+  .hub-replace[open] .hub-doc-details { grid-template-columns: 1fr; }
 }
 .check-grid label, .hub-checks label { flex-direction: row; width: auto; }
 .check-grid input, .hub-checks input { width: 17px; height: 17px; flex: none; margin: 0; }
@@ -1486,6 +1495,10 @@ a.hub-who:hover strong { text-decoration: underline; }
 .home-tile__link:hover { color: inherit; }
 .home-tile__link:focus-visible { outline: 3px solid var(--green-500); outline-offset: 2px; }
 .home-tile__show { margin: 0.6rem 0.2rem 0; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.home-tile__order { display: flex; gap: .4rem; margin: .5rem .2rem 0; }
+.home-tile__order form { flex: 1; }
+.home-tile__order .btn { width: 100%; justify-content: center; }
+.home-tile__order .btn[disabled] { opacity: .4; cursor: default; }
 .switch { display: inline-flex; align-items: center; gap: 0.55rem; background: none; border: 0; padding: 0; font: 600 0.85rem var(--font-body); color: var(--ink); cursor: pointer; }
 .switch__track { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c9d3d0; transition: background .15s; flex: none; }
 .switch__track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
@@ -1634,9 +1647,14 @@ a.hub-who:hover strong { text-decoration: underline; }
 .reviews__nav--prev { left: -14px; } .reviews__nav--next { right: -14px; }
 .reviews__nav:focus-visible { outline: 3px solid var(--green-500); }
 @media (max-width: 700px) { .reviews__track { grid-auto-columns: 82%; } .reviews__nav { display: none; } }
-.quote-row__meta { display: grid; grid-template-columns: 1fr 1.3fr 6.5rem 9rem auto; gap: 0.5rem; align-items: center; }
+.quote-row__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-items: center; }
+.quote-row__meta select, .quote-row__meta input:not([type=checkbox]) { width: 100%; min-width: 0; }
+[data-add-review] { margin-top: .6rem; align-self: flex-start; }
+.quote-row__meta .check-inline { justify-content: flex-start; grid-column: 1 / -1; width: auto; }
+.quote-row__meta .check-inline input { width: auto; flex: none; margin: 0; }
+.panel--danger-zone { max-width: 760px; margin: 0 0 3rem; }
 .quote-row__meta .check-inline { display: flex; gap: 0.35rem; align-items: center; font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
-@media (max-width: 760px) { .quote-row__meta { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .quote-row__meta { grid-template-columns: 1fr; } }
 
 /* Staff hub: professional referrals */
 .hub-h2 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
@@ -1658,7 +1676,7 @@ a.hub-who:hover strong { text-decoration: underline; }
 .hub-jump a { font-size: 0.88rem; padding: 0.3rem 0.65rem; border: 1px solid var(--line, #d5dfe1); border-radius: 999px; text-decoration: none; color: inherit; background: #fff; }
 .hub-jump a:hover, .hub-jump a:focus-visible { border-color: currentColor; }
 .admin-form .panel[id] { scroll-margin-top: 5rem; }
-.hub-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.8rem; margin: 1.5rem 0 3rem; padding: 0.8rem 1rem; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line, #d5dfe1); border-radius: 12px; box-shadow: 0 -4px 16px rgba(18, 62, 80, 0.08); }
+.hub-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.8rem; margin: 1.5rem 0 1.25rem; padding: 0.8rem 1rem; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line, #d5dfe1); border-radius: 12px; box-shadow: 0 -4px 16px rgba(18, 62, 80, 0.08); }
 
 /* Hub tables that turn into cards on phones, each value with its label. */
 @media (max-width: 760px) {

@@ -47,7 +47,13 @@
 
   <div class="hub-card">
     <div class="hub-card__head"><h2>What <%= first %> can do</h2></div>
-    <% AREAS.forEach(function (a) { var cur = p.perms[a.key]; var changed = PRESETS[p.preset] && PRESETS[p.preset][a.key] !== cur; %>
+    <% AREAS.forEach(function (a) { var cur = p.perms[a.key]; var changed = PRESETS[p.preset] && PRESETS[p.preset][a.key] !== cur;
+       if (a.key === 'activity' && p.homes !== 'all') { %>
+    <div class="hub-perm">
+      <div><strong><%= a.label %></strong></div>
+      <div class="hint">Only for people with access to all homes.<input type="hidden" name="perm_activity" value="<%= cur %>" /></div>
+    </div>
+    <% return; } %>
     <div class="hub-perm">
       <div><strong><%= a.label %></strong><% if (changed) { %> <span class="hub-chip hub-chip--custom">Changed for <%= first %></span><% } %></div>
       <div class="hub-seg" role="radiogroup" aria-label="<%= a.label %>">
@@ -72,25 +78,42 @@
   <div class="hub-card__body hub-stack">
     <div class="hub-acct">
       <% if (p.status === 'paused') { %>
-      <form action="/admin/people/<%= p.id %>/unpause" method="post"><button class="btn btn--ghost" <%= protect ? 'disabled' : '' %>>▶ Unpause account</button></form>
+      <form action="/admin/people/<%= p.id %>/unpause" method="post"><button class="btn btn--ghost" <%= protect ? 'disabled' : '' %>><svg class="btn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>Unpause account</button></form>
       <% } else { %>
-      <form action="/admin/people/<%= p.id %>/pause" method="post" data-confirm="Pause <%= p.name.replace(/"/g, '') %>? They’ll be signed out straight away."><button class="btn btn--ghost" <%= protect ? 'disabled' : '' %>>⏸ Pause account</button></form>
+      <form action="/admin/people/<%= p.id %>/pause" method="post" data-confirm="Pause <%= p.name.replace(/"/g, '') %>? They’ll be signed out straight away."><button class="btn btn--ghost" <%= protect ? 'disabled' : '' %>><svg class="btn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>Pause account</button></form>
       <% } %>
     </div>
     <div class="hub-acct">
-      <form action="/admin/people/<%= p.id %>/link" method="post"><button class="btn btn--ghost" <%= protect || p.id === me.id ? 'disabled' : '' %>>✉ <%= p.passwordHash ? 'Send a password reset link' : 'Send a new invite link' %></button></form>
+      <form action="/admin/people/<%= p.id %>/link" method="post"><button class="btn btn--ghost" <%= protect || p.id === me.id ? 'disabled' : '' %>><svg class="btn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><%= p.passwordHash ? 'Send a password reset link' : 'Send a new invite link' %></button></form>
     </div>
     <div class="hub-acct">
-      <a class="btn btn--danger-ghost<%= protect ? ' is-disabled' : '' %>" href="<%= protect ? '#' : '/admin/people/' + p.id + '/delete' %>" <%- protect ? 'aria-disabled="true" tabindex="-1"' : '' %>>🗑 Delete account</a>
+      <a class="btn btn--danger-ghost<%= protect ? ' is-disabled' : '' %>" href="<%= protect ? '#' : '/admin/people/' + p.id + '/delete' %>" <%- protect ? 'aria-disabled="true" tabindex="-1"' : '' %>><svg class="btn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Delete account</a>
     </div>
   </div>
 </div>
 <% } %>
 
-<% if (certs.length) { %>
-<div class="hub-card">
+<% if (certs.length || canAddCert) { %>
+<div class="hub-card" id="certs">
   <div class="hub-card__head"><h2>Training certificates</h2></div>
-  <div class="hub-card__body"><ul class="plain-list"><% certs.forEach(function (c) { %><li><a href="/admin/certificates/<%= c.id %>/file" target="_blank" rel="noopener"><%= c.name %></a><%= c.expiresOn ? ' — expires ' + new Date(c.expiresOn).toLocaleDateString('en-GB') : '' %></li><% }) %></ul></div>
+  <% if (certs.length) { %><div class="hub-card__body"><ul class="plain-list"><% certs.forEach(function (c) { %><li><a href="/admin/certificates/<%= c.id %>/file" target="_blank" rel="noopener"><%= c.name %></a><%= c.expiresOn ? ' — expires ' + new Date(c.expiresOn).toLocaleDateString('en-GB') : '' %></li><% }) %></ul></div>
+<% } %>
+  <% if (canAddCert) { %>
+  <div class="hub-card__body">
+    <details class="hub-mini" <%= certs.length ? '' : 'open' %>>
+      <summary>Add a certificate for <%= first %></summary>
+      <form action="/admin/certificates" method="post" enctype="multipart/form-data" class="admin-form" style="margin-top:.6rem;">
+        <input type="hidden" name="userId" value="<%= p.id %>" /><input type="hidden" name="back" value="<%= p.id %>" />
+        <div class="grid-2">
+          <div class="field"><label for="pc-name">Certificate</label><input id="pc-name" name="name" required maxlength="120" placeholder="e.g. Moving & handling" /></div>
+          <div class="field"><label for="pc-exp">Expiry date (if it has one)</label><input id="pc-exp" name="expiresOn" type="date" /></div>
+        </div>
+        <div class="field"><label for="pc-file">Photo or PDF of the certificate</label><input id="pc-file" name="file" type="file" required accept="<%= certTypes %>" /></div>
+        <div><button class="btn btn--primary" type="submit">Upload</button></div>
+      </form>
+    </details>
+  </div>
+  <% } %>
 </div>
 <% } %>
 <%- include('../partials/admin-footer') %>
