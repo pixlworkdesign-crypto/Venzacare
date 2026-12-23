@@ -884,3 +884,10 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page .help-link h3 { margin: 0; display: flex; justify-content: space-between; gap: 1rem; color: var(--c-primary); }
 .page .help-link h3 span { color: var(--c-action); }
 .page .help-link:hover h3, .page .help-link:focus-visible h3 { color: var(--c-action); }
+
+/* Phones: the chat button steps aside while someone is filling in a form,
+   and while the compare tray is open, so it never covers a field. */
+@media (max-width: 760px) {
+  .page:has(main :is(input, select, textarea):focus) .venza-chat-btn,
+  .page.has-compare-tray .venza-chat-btn { display: none; }
+}

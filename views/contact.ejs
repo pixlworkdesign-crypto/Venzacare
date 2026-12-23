@@ -36,6 +36,11 @@
               </select>
             </div>
           </div>
+          <% if (homes.length > 1) { %>
+          <div class="field"><label for="home">Which home? (optional)</label>
+            <select id="home" name="home"><option value="">Any / not sure</option><% homes.forEach(function (h) { %><option <%= form.home === h.name ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+          </div>
+          <% } %>
           <div class="field"><label for="message">Message *</label><textarea id="message" name="message" required placeholder="Tell us a little about who the care is for and what you’d like to know."><%= form.message||'' %></textarea></div>
           <div class="contact-form__foot">
             <button type="submit" class="btn btn--primary">Send message</button>

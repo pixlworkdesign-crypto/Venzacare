@@ -167,6 +167,11 @@
       <div class="field"><label for="e-subject">What’s it about?</label>
         <select id="e-subject" name="subject"><option>General enquiry</option><option>Arranging care</option><option>Arrange a visit</option><option>Careers</option></select>
       </div>
+      <% if (homes.length > 1) { %>
+      <div class="field"><label for="e-home">Which home? (optional)</label>
+        <select id="e-home" name="home"><option value="">Any / not sure</option><% homes.forEach(function (h) { %><option><%= h.name %></option><% }) %></select>
+      </div>
+      <% } %>
       <div class="field"><label for="e-msg">Message *</label><textarea id="e-msg" name="message" rows="4" required></textarea></div>
       <p class="lp-form__foot">
         <button type="submit" class="btn btn--primary lp-btn">Send enquiry</button>

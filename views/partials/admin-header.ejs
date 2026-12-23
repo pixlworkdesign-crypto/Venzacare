@@ -76,4 +76,4 @@
     </aside>
     <main class="hub-main" id="hub-main" tabindex="-1">
       <% if (me.builtin) { %><div class="hub-banner">You’re using the <strong>emergency login</strong>. Invite yourself under People &amp; access as a Site administrator and use your own account day to day.</div><% } %>
-      <% if (flash) { %><div class="hub-flash" role="status"><%= flash %></div><% } %>
+      <% if (flash) { %><div class="hub-flash<%= /please check|couldn’t|can’t|isn’t|wasn’t|not accepted/i.test(flash) ? ' hub-flash--warn' : '' %>" role="status"><%= flash %></div><% } %>

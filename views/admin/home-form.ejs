@@ -16,7 +16,10 @@
 <form action="/admin/homes/<%= isNew ? 'new' : home.id %>" method="post" class="admin-form" enctype="multipart/form-data">
 
   <fieldset class="hub-fieldset" <%= canHomes ? "" : "disabled" %>>
-  <div class="panel" style="margin-top:1.5rem;">
+  <nav class="hub-jump" aria-label="Sections of this page">
+    <% [['sec-basics','Basics'],['sec-address','Address'],['sec-care','Care'],['facilities','Facilities'],['photos','Photos'],['visiting','Visiting'],['sec-availability','Rooms'],['sec-cqc','CQC'],['manager','Manager'],['sec-reviews','Reviews'],['sec-getting-here','Getting here']].forEach(function (j) { %><a href="#<%= j[0] %>"><%= j[1] %></a><% }) %>
+  </nav>
+  <div class="panel" id="sec-basics" style="margin-top:1rem;">
     <div class="panel__head"><h2>Basics</h2></div>
     <div class="panel__body">
       <div class="grid-2">
@@ -39,7 +42,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="sec-care">
     <div class="panel__head"><h2>Care</h2></div>
     <div class="panel__body">
       <div class="grid-2">
@@ -125,7 +128,7 @@
       </div>
       <div class="grid-2">
         <div class="field"><label for="visitWeeks">How far ahead (weeks)</label><input id="visitWeeks" name="visitWeeks" type="number" min="1" max="12" value="<%= visitSettings.weeksAhead %>" /></div>
-        <div class="field"><label for="visitClosed">Dates with no visits</label><textarea id="visitClosed" name="visitClosed" rows="2" placeholder="2026-12-25"><%= visitSettings.closedDates.join('\n') %></textarea><span class="hint">One per line</span></div>
+        <div class="field"><label for="visitClosed">Dates with no visits</label><textarea id="visitClosed" name="visitClosed" rows="2" placeholder="2026-12-25"><%= visitSettings.closedDates.join('\n') %></textarea><span class="hint">One per line, e.g. bank holidays. Christmas Day, Boxing Day and New Year’s Day are always closed for online booking.</span></div>
       </div>
       </div>
     </div>
@@ -190,7 +193,7 @@
 
   </fieldset>
   <fieldset class="hub-fieldset" <%= canHomes ? "" : "disabled" %>>
-  <div class="panel">
+  <div class="panel" id="sec-reviews">
     <div class="panel__head"><h2>Reviews</h2></div>
     <div class="panel__body">
       <p class="hint" style="margin-top:0">Only enter a score you can see on the review site today. It shows on the website with its source, scale, number of reviews and the date you checked it, and is kept apart from the CQC rating. Leave the score blank to hide it.</p>
@@ -230,7 +233,7 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="sec-getting-here">
     <div class="panel__head"><h2>Getting here</h2></div>
     <div class="panel__body">
       <div class="field"><label for="visitingHours">Visiting hours</label><input id="visitingHours" name="visitingHours" value="<%= d.visitingHours %>" placeholder="e.g. Any time, or 10am – 8pm daily" style="max-width:28rem;" /></div>
@@ -239,7 +242,7 @@
   </div>
 
   </fieldset>
-  <div style="display:flex;gap:.8rem;margin:1.5rem 0 3rem;">
+  <div class="hub-savebar">
     <% if (canHomes || canAvail) { %><button type="submit" class="btn btn--primary"><%= isNew ? 'Add home' : 'Save changes' %></button><% } %>
     <a href="/admin/homes" class="btn btn--muted">Cancel</a>
   </div>

@@ -206,11 +206,11 @@ module.exports = function mountHub(app, deps) {
     const password = String(req.body.password || '');
     const fail = (msg) => res.status(401).render('admin/login', { error: msg, identifier, notice: null, showDemo: !config.IS_PROD });
 
-    if (auth.isLockedOut(req, identifier)) return fail('Too many wrong attempts. Wait 15 minutes, or ask a manager to send you a new sign-in link.');
+    if (await auth.isLockedOut(req, identifier)) return fail('Too many wrong attempts. Wait 15 minutes, or ask a manager to send you a new sign-in link.');
 
     // Emergency login from the hosting settings (off when ADMIN_PASS is unset).
     if (ADMIN_PASS && identifier.toLowerCase() === ADMIN_USER.toLowerCase() && deps.sameText(password, ADMIN_PASS)) {
-      auth.clearFailures(req, identifier);
+      await auth.clearFailures(req, identifier);
       auth.setSessionCookie(res, SESSION_SECRET, BUILTIN_OWNER);
       return res.redirect(safeNext(req.query.next));
     }
@@ -221,14 +221,14 @@ module.exports = function mountHub(app, deps) {
     const good = await auth.verifyPassword(password, (user && user.passwordHash) || auth.DUMMY_HASH);
     if (user && user.passwordHash && good) {
       if (user.status === 'paused') return fail('Your account is paused. Speak to your manager if you think this is a mistake.');
-      auth.clearFailures(req, identifier);
+      await auth.clearFailures(req, identifier);
       user.lastActive = new Date().toISOString();
       await auth.saveUser(user);
       auth.setSessionCookie(res, SESSION_SECRET, user);
       return res.redirect(safeNext(req.query.next));
     }
-    auth.recordFailure(req, identifier);
-    if (auth.isLockedOut(req, identifier)) {
+    await auth.recordFailure(req, identifier);
+    if (await auth.isLockedOut(req, identifier)) {
       await log(null, 'Sign-in locked for 15 minutes after 5 wrong passwords for “' + identifier.slice(0, 120) + '”');
     }
     fail('That email and password don’t match. Check for typos, or use “Forgotten your password?”. New here? Use the link in your invite.');
@@ -577,9 +577,7 @@ module.exports = function mountHub(app, deps) {
     };
     const T = {
       heroTitle: text(f.heroTitle, 120) || DEFAULT_TEXT.heroTitle,
-      heroLead: text(f.heroLead, 300),
       homesTitle: text(f.homesTitle, 120),
-      homesLead: text(f.homesLead, 400),
       aboutTitle: text(f.aboutTitle, 120) || DEFAULT_TEXT.aboutTitle,
       aboutText: text(f.aboutText, 1200),
       aboutPoints: lines(f.aboutPoints, 120).slice(0, 8),
@@ -788,6 +786,20 @@ module.exports = function mountHub(app, deps) {
     const next = Object.assign({}, home);
     const changed = [];
     let pinWarning = '';
+    // Entries that don't look right keep their old value and are listed
+    // after saving, instead of being quietly blanked.
+    const problems = [];
+    const checked = (key, label, value, ok) => {
+      if (!value || ok(value)) return value;
+      problems.push(label);
+      return home.details[key] || '';
+    };
+    const visitTimesChecked = (raw) => {
+      const words = String(raw || '').split(/[,;\s]+/).filter(Boolean);
+      const bad = words.filter((w) => !parseTimes(w).length);
+      if (bad.length) problems.push('Visit start times (“' + bad.slice(0, 3).join('”, “') + '” not understood — use times like 10am, 2pm or 14:30)');
+      return bad.length ? ((home.details.visits || {}).times || []) : parseTimes(raw);
+    };
 
     if (can(me, 'availability', 'edit')) {
       details.availability = ['available', 'limited', 'waitlist'].includes(f.availability) ? f.availability : '';
@@ -796,15 +808,15 @@ module.exports = function mountHub(app, deps) {
     }
     if (can(me, 'homes', 'edit')) {
       Object.assign(details, {
-        phone: text(f.phone, 40),
-        email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(f.email, 120)) ? text(f.email, 120) : '',
+        phone: checked('phone', 'Home phone', text(f.phone, 40), okPhone),
+        email: checked('email', 'Home email', text(f.email, 120), (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)),
         visitingHours: text(f.visitingHours, 120),
         address: addressLine(f.address),
         cqcLocationId: text(f.cqcLocationId, 30).replace(/[^0-9A-Za-z-]/g, ''),
         cqcRatedOn: text(f.cqcRatedOn, 40),
         managerBio: text(f.managerBio, 800),
-        carehomeUrl: /^https:\/\/(www\.)?carehome\.co\.uk\//.test(text(f.carehomeUrl, 300)) ? text(f.carehomeUrl, 300) : '',
-        googleUrl: /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.page)\//.test(text(f.googleUrl, 400)) ? text(f.googleUrl, 400) : '',
+        carehomeUrl: checked('carehomeUrl', 'carehome.co.uk link (it must start https://www.carehome.co.uk/)', text(f.carehomeUrl, 300), (v) => /^https:\/\/(www\.)?carehome\.co\.uk\//.test(v)),
+        googleUrl: checked('googleUrl', 'Google reviews link (it must be a Google Maps link starting https://)', text(f.googleUrl, 400), (v) => /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.page)\//.test(v)),
         testimonials: Object.keys(f).filter((k) => /^tq_\d+$/.test(k)).sort((a, b) => a.slice(3) - b.slice(3))
           .map((k) => {
             const n = k.slice(3);
@@ -818,8 +830,8 @@ module.exports = function mountHub(app, deps) {
         reviewScore: text(f.reviewScore, 6),
         reviewCount: text(f.reviewCount, 8),
         reviewSource: text(f.reviewSource, 60),
-        reviewMax: /^\d{1,3}(\.\d)?$/.test(text(f.reviewMax, 5)) ? text(f.reviewMax, 5) : '',
-        reviewUrl: /^https:\/\/[^\s<>"]+$/.test(text(f.reviewUrl, 400)) ? text(f.reviewUrl, 400) : '',
+        reviewMax: checked('reviewMax', 'Review score “out of”', text(f.reviewMax, 5), (v) => /^\d{1,3}(\.\d)?$/.test(v)),
+        reviewUrl: checked('reviewUrl', 'Reviews link (it must start https://)', text(f.reviewUrl, 400), (v) => /^https:\/\/[^\s<>"]+$/.test(v)),
         reviewUpdated: /^\d{4}-\d{2}(-\d{2})?$/.test(f.reviewUpdated || '') ? f.reviewUpdated : '',
         operatorSince: /^\d{4}-\d{2}$/.test(f.operatorSince || '') ? f.operatorSince : '',
         parking: text(f.parking, 400),
@@ -827,7 +839,7 @@ module.exports = function mountHub(app, deps) {
         visits: {
           enabled: !!f.visitsEnabled,
           days: [].concat(f.visitDays || []).map(Number).filter((d) => d >= 0 && d <= 6),
-          times: parseTimes(f.visitTimes),
+          times: visitTimesChecked(f.visitTimes),
           perSlot: parseInt(f.visitPerSlot, 10) || 1,
           noticeHours: parseInt(f.visitNotice, 10) || 0,
           weeksAhead: parseInt(f.visitWeeks, 10) || 3,
@@ -894,9 +906,19 @@ module.exports = function mountHub(app, deps) {
       changed.push('details');
     }
     next.details = details;
+    // A review score that can't be shown on the website.
+    if (can(me, 'homes', 'edit') && text(f.reviewScore, 6)) {
+      const score = parseFloat(String(f.reviewScore).replace(',', '.'));
+      const source = details.reviewSource || (details.carehomeUrl ? 'carehome.co.uk' : details.googleUrl ? 'Google' : '');
+      const max = parseFloat(details.reviewMax) > 0 ? parseFloat(details.reviewMax) : (source === 'Google' ? 5 : 10);
+      if (!(score > 0)) problems.push('Review score (it must be a number, e.g. 9.6)');
+      else if (score > max) problems.push('Review score (' + score + ' is more than the maximum of ' + max + ', so it won’t show)');
+      else if (!source) problems.push('Review score (add where it’s from, or a carehome.co.uk or Google link, so it can show)');
+    }
     await db.saveHome(next);
     if (!req.newHome) await log(me, me.name + ' updated ' + home.name + ' — ' + [...new Set(changed)].join(', '));
     if (req.newHome) return back(res, '/admin/homes/' + home.id + '/edit', next.name + ' added as a draft.' + pinWarning);
+    if (problems.length) return back(res, '/admin/homes/' + home.id + '/edit', 'Saved ' + home.name + ', but please check: ' + problems.join('; ') + '.' + pinWarning);
     back(res, '/admin/homes', 'Saved ' + home.name + '. The website shows the change within 30 seconds.' + pinWarning);
   }
 

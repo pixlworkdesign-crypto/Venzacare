@@ -146,23 +146,35 @@ async function currentUser(req, secret) {
   return user;
 }
 
-/* ---------- Sign-in throttling ---------- */
-// Five wrong passwords for the same email from the same address locks that
-// pair out for 15 minutes. Kept in memory: good enough to stop guessing.
+/* ---------- Sign-in throttling ----------
+   Five wrong passwords for the same email from the same address locks that
+   pair out for 15 minutes. Counts are kept in the database, so the limit holds
+   across every server instance on Vercel; the key is a hash, so no IP address
+   or email is stored. If the database can't be reached, memory is used. */
 const attempts = new Map();
 const WINDOW_MS = 15 * 60 * 1000;
-function throttleKey(req, id) { return (req.ip || '') + '|' + String(id || '').toLowerCase(); }
-function isLockedOut(req, id) {
-  const a = attempts.get(throttleKey(req, id));
+function throttleKey(req, id) {
+  return 'la-' + crypto.createHash('sha256').update((req.ip || '') + '|' + String(id || '').toLowerCase()).digest('hex').slice(0, 32);
+}
+async function readAttempts(k) {
+  try { return (await db.records.get('login_attempts', k)) || null; } catch (e) { return attempts.get(k) || null; }
+}
+async function isLockedOut(req, id) {
+  const a = await readAttempts(throttleKey(req, id));
   return !!(a && a.count >= 5 && Date.now() - a.first < WINDOW_MS);
 }
-function recordFailure(req, id) {
+async function recordFailure(req, id) {
   const k = throttleKey(req, id);
-  const a = attempts.get(k);
-  if (!a || Date.now() - a.first > WINDOW_MS) attempts.set(k, { count: 1, first: Date.now() });
-  else a.count++;
+  const a = await readAttempts(k);
+  const next = !a || Date.now() - a.first > WINDOW_MS ? { count: 1, first: Date.now() } : { count: a.count + 1, first: a.first };
+  attempts.set(k, next);
+  try { await db.records.put('login_attempts', k, next); } catch (e) { /* memory copy above still counts */ }
 }
-function clearFailures(req, id) { attempts.delete(throttleKey(req, id)); }
+async function clearFailures(req, id) {
+  const k = throttleKey(req, id);
+  attempts.delete(k);
+  try { await db.records.remove('login_attempts', k); } catch (e) { /* nothing stored */ }
+}
 
 module.exports = {
   COOKIE, DUMMY_HASH, hashPassword, verifyPassword, passwordProblem, newToken, hashToken,

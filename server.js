@@ -17,6 +17,17 @@ const mailer = require('./mailer');
 const analytics = require('./analytics');
 
 const app = express();
+// On Vercel the visitor's address arrives in X-Forwarded-For (set by Vercel's
+// edge), so sign-in limits count per visitor rather than per proxy.
+if (process.env.VERCEL) app.set('trust proxy', true);
+// No page of this site may be shown inside another website's frame
+// (stops "clickjacking" of hub buttons), and browsers mustn't guess file types.
+app.use((req, res, next) => {
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  res.set('Content-Security-Policy', "frame-ancestors 'self'");
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
 const PORT = process.env.PORT || 3000;
 const IS_PROD = !!(process.env.VERCEL || process.env.NODE_ENV === 'production');
 
@@ -133,6 +144,8 @@ const lower = (s) => (s || '').toLowerCase();
 // Shared locals available to every view
 app.use(wrap(async (req, res, next) => {
   res.locals.SITE = await db.settings();
+  // The chat assistant only shows once it has a key to answer with.
+  res.locals.chatOn = !!process.env.ANTHROPIC_API_KEY;
   // Region filters list the regions the homes are actually in.
   const liveHomes = await db.homes();
   res.locals.homeRegions = [...new Set(liveHomes.map((h) => h.region).filter(Boolean))].sort();
@@ -740,14 +753,16 @@ app.get('/contact', wrap(async (req, res) => {
   // "Enquire" from a home or the compare page starts the message for them.
   const about = (await db.homes()).find((h) => h.name === String(req.query.home || ''));
   const done = { sent: req.query.sent === 'message', callbackSent: req.query.sent === 'callback' };
-  res.render('contact', await contactLocals(Object.assign(done, about ? { form: { message: 'I’d like to find out more about ' + about.name + '.' } } : {})));
+  res.render('contact', await contactLocals(Object.assign(done, about ? { form: { home: about.name, message: 'I’d like to find out more about ' + about.name + '.' } } : {})));
 }));
 
 app.post('/contact', wrap(async (req, res) => {
   const { name, email, phone, subject, message } = req.body;
   if (name && email && message) {
-    await db.addMessage({ name, email, phone, subject, message });
-    alert(req, res, 'New enquiry: ' + (subject || 'General enquiry'), [['Name', name], ['Email', email], ['Phone', phone], ['Message', message]], email);
+    // Only a real home's name is kept, so the enquiry reaches that home's staff.
+    const home = (await db.homes()).find((h) => h.name === String(req.body.home || ''));
+    await db.addMessage({ name, email, phone, subject, message, home: home ? home.name : '' });
+    alert(req, res, 'New enquiry: ' + (subject || 'General enquiry') + (home ? ' — ' + home.name : ''), [['Name', name], ['Email', email], ['Phone', phone], ['Home', home ? home.name : 'Not chosen'], ['Message', message]], email);
     return res.redirect(303, '/contact?sent=message#message-sent');
   }
   res.render('contact', await contactLocals({ form: req.body }));

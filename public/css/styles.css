@@ -1210,6 +1210,7 @@ a.contact-list__value:hover { color: var(--green-500); }
 .hub-empty { padding: 2.5rem 1.25rem; text-align: center; }
 .hub-banner { background: var(--gold-100); color: var(--green-900); padding: 0.6rem 0.9rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.92rem; }
 .hub-flash { background: #e2f3ea; color: #155c39; padding: 0.7rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-weight: 600; }
+.hub-flash--warn { background: #fdf0d5; color: #6b4300; }
 .hub-notice { background: var(--sage-100); padding: 0.8rem 1rem; border-radius: 10px; margin-bottom: 1.1rem; font-size: 0.94rem; }
 .hub-notice ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
 .hub-notice--warn { background: #fcefd4; }
@@ -1646,3 +1647,10 @@ a.hub-who:hover strong { text-decoration: underline; }
 .hub-ref-form fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
 .hub-ref-form legend { font-weight: 600; margin-bottom: 0.4rem; }
 .alert--warn { background: #fff6e0; color: #6b4600; border: 1px solid #f0d9a0; }
+
+/* Long hub forms: jump links at the top and a Save bar that stays in view. */
+.hub-jump { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; margin: 1.25rem 0 0; }
+.hub-jump a { font-size: 0.88rem; padding: 0.3rem 0.65rem; border: 1px solid var(--line, #d5dfe1); border-radius: 999px; text-decoration: none; color: inherit; background: #fff; }
+.hub-jump a:hover, .hub-jump a:focus-visible { border-color: currentColor; }
+.admin-form .panel[id] { scroll-margin-top: 5rem; }
+.hub-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 0.8rem; margin: 1.5rem 0 3rem; padding: 0.8rem 1rem; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line, #d5dfe1); border-radius: 12px; box-shadow: 0 -4px 16px rgba(18, 62, 80, 0.08); }

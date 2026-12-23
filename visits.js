@@ -79,6 +79,10 @@ async function claimsFor(homeId) {
 }
 
 /* Free slots for a home, grouped by day: [{ date, label, short, times: [{time, label}] }] */
+// Days families can never book online: Christmas Day, Boxing Day and New
+// Year's Day. Staff can still arrange a visit by phone from the hub.
+const ALWAYS_CLOSED = ['12-25', '12-26', '01-01'];
+
 async function openSlots(home) {
   const s = settingsFor(home);
   if (!s.enabled || !s.times.length || !s.days.length) return [];
@@ -92,7 +96,7 @@ async function openSlots(home) {
   const days = [];
   for (let i = 0; i <= s.weeksAhead * 7; i++) {
     const date = addDays(today, i);
-    if (!s.days.includes(weekday(date)) || s.closedDates.includes(date)) continue;
+    if (!s.days.includes(weekday(date)) || s.closedDates.includes(date) || ALWAYS_CLOSED.includes(date.slice(5))) continue;
     const times = s.times
       .filter((t) => `${date}T${t}` >= earliest && (taken.get(`${date}|${t}`) || 0) < s.perSlot)
       .map((t) => ({ time: t, label: timeLabel(t) }));
