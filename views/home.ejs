@@ -26,7 +26,7 @@
         <% if (d.availability) { %><li class="avail-line is-<%= d.availability %>"><%= { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Currently a waiting list' }[d.availability] %></li><% } %>
       </ul>
       <div class="home-top__actions">
-        <a href="#visit" class="btn btn--primary"><%= slots.length ? 'Book a visit' : 'Arrange a visit' %></a>
+        <a href="#visit" class="btn btn--primary">Arrange a visit</a>
         <% if (homePhone) { %><a href="tel:<%= homeTel %>" class="btn btn--ghost">Call <%= homePhone %></a><% } %>
       </div>
       <p class="home-top__more">

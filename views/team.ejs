@@ -54,7 +54,7 @@
       <% if (M.chips.length) { %><ul class="chips" aria-label="<%= M.first %>'s credentials"><% M.chips.forEach(function (c) { %><li class="chip"><%= c %></li><% }) %></ul><% } %>
       <div class="welcome__cta">
         <% if (T.booking) { %>
-        <a href="<%= base %>#visit" class="btn btn--gold"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Book a visit with <%= M.first %></a>
+        <a href="<%= base %>#visit" class="btn btn--gold"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Arrange a visit with <%= M.first %></a>
         <% } %>
         <a href="<%= base %>/brochure" class="btn btn--ghost" target="_blank" rel="noopener"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Download our brochure</a>
         <a href="tel:<%= tel %>" class="btn <%= T.booking ? 'btn--ghost' : 'btn--gold' %>"><%= T.booking ? 'Call ' + T.phone : 'Call to arrange a visit' %></a>
@@ -163,10 +163,10 @@
   <div class="container">
     <div class="cta-card cta-card--visit cta-card--wide">
       <span class="eyebrow hero__eyebrow"><%= T.booking ? 'Come and say hello' : 'Come and see us' %></span>
-      <h2><%= T.booking ? 'Book a visit' : 'Come and see us' %></h2>
+      <h2><%= T.booking ? 'Arrange a visit' : 'Come and see us' %></h2>
       <p><%= T.booking ? 'Meet ' + M.first + ' and the team, and see ' + home.name + ' for yourself.' : 'Call ' + T.phone + ' to arrange a visit.' %></p>
       <div class="cta-card__btns">
-        <% if (T.booking) { %><a href="<%= base %>#visit" class="btn btn--gold">Book a visit</a><a href="tel:<%= tel %>" class="btn btn--outline-light"><%= T.phone %></a>
+        <% if (T.booking) { %><a href="<%= base %>#visit" class="btn btn--gold">Arrange a visit</a><a href="tel:<%= tel %>" class="btn btn--outline-light"><%= T.phone %></a>
         <% } else { %><a href="tel:<%= tel %>" class="btn btn--gold">Call to arrange a visit</a><% } %>
       </div>
     </div>
