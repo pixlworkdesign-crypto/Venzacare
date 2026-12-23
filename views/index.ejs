@@ -124,34 +124,7 @@
 </section>
 <% } %>
 
-<!-- WHY VENZA CARE: questions families ask, beside a photo -->
-<section class="lp-section lp-section--tint" aria-labelledby="whyTitle">
-  <div class="container lp-split lp-split--flip">
-    <div>
-      <p class="lp-eyebrow">Choosing a home</p>
-      <h2 id="whyTitle" class="lp-h2">Common questions</h2>
-      <div class="accordion lp-acc" data-accordion>
-        <% var why = [
-          { t: 'How do I know a home is good?', b: '<p>Read its latest CQC report, then visit.</p><p><a href="/cqc-ratings">See our CQC ratings</a></p>' },
-          { t: 'What does care cost?', b: '<p>It depends on the care, the room and any council or NHS funding.</p><p><a href="/fees-and-funding">Fees and funding</a>' + (tel ? ' or call <a href="tel:' + tel + '">' + SITE.phone + '</a>' : '') + '</p>' },
-          { t: 'Working at Venza Care', b: '<p>' + (openCount ? 'We have ' + openCount + ' open role' + (openCount === 1 ? '' : 's') + ' across our homes right now.' : 'We’re always glad to hear from caring people, even when no roles are open.') + '</p><p><a href="/careers">' + (openCount ? 'See current jobs' : 'Careers at Venza Care') + '</a></p>' },
-        ]; why.forEach(function (w, i) { %>
-        <div class="accordion__item">
-          <h3 class="accordion__h">
-            <button type="button" class="accordion__btn" id="why-btn-<%= i %>" aria-expanded="false" aria-controls="why-panel-<%= i %>">
-              <span><%= w.t %></span><span class="accordion__icon" aria-hidden="true"></span>
-            </button>
-          </h3>
-          <div class="accordion__panel" id="why-panel-<%= i %>" role="region" aria-labelledby="why-btn-<%= i %>" hidden><%- w.b %></div>
-        </div>
-        <% }) %>
-      </div>
-    </div>
-    <div class="lp-split__media">
-      <img src="<%= siteImage(SITE, 'about') %>" alt="" loading="lazy" />
-    </div>
-  </div>
-</section>
+
 
 <!-- DARK BAND: families' own words when staff have approved some; otherwise an invitation -->
 <% if (quotes.length) { %>
