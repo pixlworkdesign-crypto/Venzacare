@@ -943,7 +943,7 @@ async function buildKnowledge() {
   lines.push(`\n## How to get in touch / next steps`);
   lines.push(`- Find a home and filter by region/care type at /care-homes.`);
   lines.push(`- Fees: not published on the website — ask people to call ${S.phone}. CQC ratings: /cqc-ratings. Common questions: /faqs.`);
-  lines.push(`- Book a visit or send an enquiry at /contact, or call ${S.phone}.`);
+  lines.push(`- Arrange a visit or send an enquiry at /contact, or call ${S.phone}.`);
   lines.push(`- Browse and apply for jobs at /careers.`);
   return lines.join('\n');
 }

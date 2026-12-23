@@ -93,7 +93,7 @@
             <% picked.forEach(function (h) { var p = (h.details || {}).phone || SITE.phone; %>
             <td role="cell">
               <a class="cmp-photo" href="/care-homes/<%= h.id %>" tabindex="-1" aria-hidden="true"><% if (h.photo) { %><img src="<%= photoSrc(h.photo) %>" alt="" loading="lazy" /><% } %></a>
-              <a class="btn btn--primary btn--sm cmp-book" href="/care-homes/<%= h.id %>#visit">Book a visit<span class="sr-only"> at <%= h.name %></span></a>
+              <a class="btn btn--primary btn--sm cmp-book" href="/care-homes/<%= h.id %>#visit">Arrange a visit<span class="sr-only"> at <%= h.name %></span></a>
               <span class="cmp-links">
                 <a href="/care-homes/<%= h.id %>">View home<span class="sr-only">: <%= h.name %></span></a>
                 <a href="/contact?home=<%= encodeURIComponent(h.name) %>">Enquire<span class="sr-only"> about <%= h.name %></span></a>

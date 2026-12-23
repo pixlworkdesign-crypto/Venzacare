@@ -26,7 +26,7 @@
         <% if (d.availability) { %><li class="avail-line is-<%= d.availability %>"><%= { available: 'Rooms available now', limited: 'Limited availability', waitlist: 'Currently a waiting list' }[d.availability] %></li><% } %>
       </ul>
       <div class="home-top__actions">
-        <a href="#visit" class="btn btn--primary">Book a visit</a>
+        <a href="#visit" class="btn btn--primary"><%= slots.length ? 'Book a visit' : 'Arrange a visit' %></a>
         <% if (homePhone) { %><a href="tel:<%= homeTel %>" class="btn btn--ghost">Call <%= homePhone %></a><% } %>
       </div>
       <p class="home-top__more">
@@ -226,7 +226,7 @@
       <div class="visit-grid">
         <div>
           <h2 id="h-visit">Visit and contact</h2>
-          <p class="lead" style="font-size:1.05rem;"><% if (slots.length) { %>Pick a time and it’s booked straight away.<% } else { %>Pick a day and we’ll call or email to confirm.<% } %> No obligation, and family are welcome.</p>
+          <p class="lead" style="font-size:1.05rem;"><% if (slots.length) { %>Pick a time and it’s booked straight away.<% } else { %>Pick a day and we’ll call or email to confirm.<% } %></p>
         </div>
         <div class="apply-card book-card">
           <% if (booked) { %>

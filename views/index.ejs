@@ -17,7 +17,7 @@
   <div class="container lp-hero__in">
     <h1 id="heroTitle"><%= T.heroTitle %></h1>
     <p class="lp-hero__btns">
-      <a class="btn lp-btn lp-btn--light" href="/care-homes">Book a visit</a>
+      <a class="btn lp-btn lp-btn--light" href="/care-homes">Arrange a visit</a>
       <% if (tel) { %><a class="btn lp-btn lp-btn--line" href="tel:<%= tel %>">Call <%= SITE.phone %></a><% } %>
     </p>
     <form class="lp-search" action="/care-homes" method="get" role="search" aria-label="Find a care home">
@@ -192,7 +192,7 @@
         <div class="field"><label for="e-phone">Phone</label><input id="e-phone" type="tel" name="phone" autocomplete="tel" /></div>
       </div>
       <div class="field"><label for="e-subject">What’s it about?</label>
-        <select id="e-subject" name="subject"><option>General enquiry</option><option>Arranging care</option><option>Book a visit</option><option>Careers</option></select>
+        <select id="e-subject" name="subject"><option>General enquiry</option><option>Arranging care</option><option>Arrange a visit</option><option>Careers</option></select>
       </div>
       <div class="field"><label for="e-msg">Message *</label><textarea id="e-msg" name="message" rows="4" required></textarea></div>
       <p class="lp-form__foot">
