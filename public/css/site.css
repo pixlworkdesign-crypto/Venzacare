@@ -880,3 +880,7 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page :is(.lp-search__locate, .lp-search__map) svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .page .lp-search { padding-bottom: 1.25rem; }
 @media (max-width: 560px) { .page .lp-search__map { height: 46px; width: 46px; } .page .lp-search { padding-bottom: 0.9rem; } }
+.page .help-link .care-card__body { padding: 1.5rem 1.6rem; }
+.page .help-link h3 { margin: 0; display: flex; justify-content: space-between; gap: 1rem; color: var(--c-primary); }
+.page .help-link h3 span { color: var(--c-action); }
+.page .help-link:hover h3, .page .help-link:focus-visible h3 { color: var(--c-action); }

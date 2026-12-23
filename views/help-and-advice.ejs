@@ -18,9 +18,8 @@
         { href: '/our-care', t: 'Types of care', d: 'What residential, nursing, dementia, respite and end-of-life care each mean.', l: 'Explore our care' },
         { href: '/professionals', t: 'For professionals', d: 'Discharge teams, social workers and case managers: see each home’s specialist care and make a referral.', l: 'Make a referral' }
       ].forEach(function (c) { %>
-      <a href="<%= c.href %>" class="care-card"><div class="care-card__body">
-        <h3><%= c.t %></h3>
-        <span class="care-card__link"><%= c.l %> →</span>
+      <a href="<%= c.href %>" class="care-card help-link"><div class="care-card__body">
+        <h3><%= c.t %><span aria-hidden="true"> →</span></h3>
       </div></a>
       <% }) %>
     </div>
