@@ -41,7 +41,6 @@
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › <a href="/care-homes">Find a home</a> › Compare</div>
     <h1>Compare homes</h1>
-    <p>Up to three homes side by side. Everything here comes from each home’s own page. Where we haven’t published a detail, it says so.</p>
   </div>
 </section>
 
@@ -50,7 +49,7 @@
     <% if (!n) { %>
     <div class="cmp-empty">
       <h2>Choose homes to compare</h2>
-      <p>Pick up to three. You can also use <strong>Compare</strong> on any home in <a href="/care-homes">Find a home</a>.</p>
+      <p>Pick up to three.</p>
       <ul class="cmp-choose">
         <% all.forEach(function (h) { %>
         <li><a href="/compare?h=<%= h.id %>">

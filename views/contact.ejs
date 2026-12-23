@@ -5,7 +5,6 @@
     <div class="crumbs"><a href="/">Home</a> › Contact</div>
     <span class="eyebrow hero__eyebrow">Contact us</span>
     <h1>Speak to a real person about care</h1>
-    <p>Ask about availability at any of our homes, book a visit, or get help working out the right kind of care. Call us, or send a message and we'll reply within one working day.</p>
   </div>
 </section>
 
@@ -20,7 +19,6 @@
         <% } %>
         <span class="eyebrow">Send us a message</span>
         <h2 class="contact-panel__title">How can we help?</h2>
-        <p class="contact-panel__intro">Fill in the form and we’ll get back to you, usually within one working day.</p>
 
         <form action="/contact" method="post" class="contact-form">
           <div class="grid-2">
@@ -52,7 +50,6 @@
       <aside class="contact-aside">
         <div class="contact-card">
           <h3 class="contact-card__title">Get in touch</h3>
-          <p class="contact-card__sub">Our enquiry team is here seven days a week.</p>
 
           <ul class="contact-list">
             <li class="contact-list__item">
@@ -120,7 +117,6 @@
       <% } %>
       <span class="eyebrow">Prefer us to call you?</span>
       <h2 class="h2">Request a callback</h2>
-      <p class="lead callback-wrap__lead">Leave your number and a good time, and a friendly member of our team will call you back — no obligation.</p>
       <form action="/callback" method="post" class="callback-form">
         <div class="grid-2">
           <div class="field"><label for="cb-name">Your name *</label><input type="text" id="cb-name" name="name" required value="<%= cbForm.name||'' %>" /></div>

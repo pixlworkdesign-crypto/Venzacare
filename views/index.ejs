@@ -19,7 +19,6 @@
 <section class="lp-hero" aria-labelledby="heroTitle" style="--hero: url('<%= siteImage(SITE, 'hero') %>')">
   <div class="container lp-hero__in">
     <h1 id="heroTitle"><%= T.heroTitle %></h1>
-    <p class="lp-hero__lead"><%= T.heroLead %></p>
     <p class="lp-hero__btns">
       <a class="btn lp-btn lp-btn--light" href="/care-homes">Book a visit</a>
       <% if (tel) { %><a class="btn lp-btn lp-btn--line" href="tel:<%= tel %>">Call <%= SITE.phone %></a><% } %>
@@ -27,7 +26,10 @@
     <form class="lp-search" action="/care-homes" method="get" role="search" aria-label="Find a care home">
       <div class="field lp-search__q">
         <label for="f-q">Town or postcode</label>
-        <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" autocomplete="postal-code" />
+        <div class="lp-search__in">
+          <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" autocomplete="postal-code" />
+          <a class="lp-search__locate" href="/care-homes?near=me" title="Use my location" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></a>
+        </div>
       </div>
       <div class="field">
         <label for="f-care">Type of care</label>
@@ -45,13 +47,10 @@
         </select>
       </div>
       <% } %>
-      <button type="submit" class="btn btn--primary lp-btn">Find a home</button>
-      <p class="lp-search__links">
-        <a href="/care-homes?near=me">Use my location</a>
-        <a href="/care-homes#homes-map">See homes on a map</a>
-        <a href="/care-homes">Specialist care and facilities</a>
-        <% if (offeredCare.length) { %><a href="#our-care">Unsure which type of care you need?</a><% } %>
-      </p>
+      <div class="lp-search__go">
+        <button type="submit" class="btn btn--primary lp-btn">Find a home</button>
+        <a class="lp-search__map" href="/care-homes#homes-map" title="See homes on a map" aria-label="See homes on a map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5M15 6.5V20"/></svg></a>
+      </div>
     </form>
     <% if (heroQuote) { %>
     <figure class="lp-hero__quote">
@@ -75,19 +74,19 @@
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40s-13-7.6-13-17a7.5 7.5 0 0 1 13-5.1A7.5 7.5 0 0 1 37 23c0 9.4-13 17-13 17Z"/><path d="M8 40h32"/></svg>
         <h3>Every kind of care</h3>
-        <p>Residential, nursing, dementia, respite and end-of-life care, so as needs change your loved one rarely has to move.</p>
+        <p>Residential, nursing, dementia, respite and end-of-life care across our homes.</p>
       </li>
       <% if (specTop.length) { %>
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M24 15v18M15 24h18"/></svg>
         <h3>Specialist support</h3>
-        <p>Support for needs such as <%= specTop.join(', ').replace(/, ([^,]*)$/, ' and $1') %>, listed home by home so you can see who offers what.</p>
+        <p>Including <%= specTop.join(', ').replace(/, ([^,]*)$/, ' and $1') %>.</p>
       </li>
       <% } %>
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 9l16 13"/><path d="M12 19v21h24V19"/><path d="M21 40V29h6v11"/></svg>
         <h3>See it for yourself</h3>
-        <p>Book a visit online at any of our homes and meet the team. No obligation, and family are always welcome.</p>
+        <p>Arrange a visit to meet the team.</p>
       </li>
     </ul>
   </div>
@@ -100,7 +99,6 @@
       <div>
         <p class="lp-eyebrow">Our homes</p>
         <h2 id="homesTitle" class="lp-h2"><%= T.homesTitle || 'Find the right home' %></h2>
-        <% if (T.homesLead) { %><p class="lp-lead"><%= T.homesLead %></p><% } %>
       </div>
       <a class="btn btn--primary lp-btn" href="/care-homes">View all homes</a>
     </div>
@@ -125,7 +123,6 @@
       </div>
       <% } %>
     </div>
-    <% if (homes.length > 1) { %><p class="lp-more-link"><a href="/compare">Compare homes side by side</a></p><% } %>
   </div>
 </section>
 
@@ -139,12 +136,12 @@
     </div>
     <div>
       <p class="lp-eyebrow">Our care</p>
-      <h2 id="careTitle" class="lp-h2">Care that changes as needs change</h2>
+      <h2 id="careTitle" class="lp-h2">Types of care</h2>
       <div class="lp-cares" data-more>
         <% offeredCare.forEach(function (c, i) { %>
         <article class="lp-care<%= i > 1 ? ' lp-care--more' : '' %>">
           <h3><%= c.name %></h3>
-          <% if (c.description) { %><p><%= c.description %></p><% } %>
+          <% if (c.description) { %><p><%= String(c.description).split(/(?<=\.)\s/)[0] %></p><% } %>
           <a href="/our-care#<%= slugOf(c.name) %>">Learn more about <%= c.name.toLowerCase() %></a>
         </article>
         <% }) %>
@@ -162,12 +159,12 @@
   <div class="container lp-split lp-split--flip">
     <div>
       <p class="lp-eyebrow">Choosing a home</p>
-      <h2 id="whyTitle" class="lp-h2">Questions families ask us first</h2>
+      <h2 id="whyTitle" class="lp-h2">Common questions</h2>
       <div class="accordion lp-acc" data-accordion>
         <% var why = [
-          { t: 'How do I know a home is good?', b: '<p>The Care Quality Commission inspects every care home in England. Each of our homes shows its latest rating, with a link to the full report. Then come and see it for yourself: the feel of a place matters as much as any report.</p><p><a href="/cqc-ratings">See our CQC ratings</a></p>' },
-          { t: 'What does care cost?', b: '<p>Fees depend on the care and the room someone needs, and on whether the council or NHS contributes. We’ll explain the options in plain words, with no obligation.</p><p><a href="/fees-and-funding">Fees and funding</a>' + (tel ? ' or call <a href="tel:' + tel + '">' + SITE.phone + '</a>' : '') + '</p>' },
-          { t: 'Can we visit first?', b: '<p>Yes. Pick a home and book a time online, or call us. Family are welcome to come along, and there’s no obligation.</p><p><a href="/care-homes">Choose a home to visit</a></p>' },
+          { t: 'How do I know a home is good?', b: '<p>Read its latest CQC report, then visit.</p><p><a href="/cqc-ratings">See our CQC ratings</a></p>' },
+          { t: 'What does care cost?', b: '<p>It depends on the care, the room and any council or NHS funding.</p><p><a href="/fees-and-funding">Fees and funding</a>' + (tel ? ' or call <a href="tel:' + tel + '">' + SITE.phone + '</a>' : '') + '</p>' },
+          { t: 'Can we visit first?', b: '<p>Yes. Call us or choose a home to arrange a visit.</p><p><a href="/care-homes">Choose a home to visit</a></p>' },
           { t: 'Working at Venza Care', b: '<p>' + (openCount ? 'We have ' + openCount + ' open role' + (openCount === 1 ? '' : 's') + ' across our homes right now.' : 'We’re always glad to hear from caring people, even when no roles are open.') + '</p><p><a href="/careers">' + (openCount ? 'See current jobs' : 'Careers at Venza Care') + '</a></p>' },
         ]; why.forEach(function (w, i) { %>
         <div class="accordion__item">
@@ -210,8 +207,7 @@
     </div>
     <% } else { %>
     <p class="lp-eyebrow lp-eyebrow--light">Visit us</p>
-    <h2 id="bandTitle" class="lp-h2">The best way to choose is to come and see</h2>
-    <p class="lp-band__text">Walk round, meet the team and ask anything. Family are always welcome, with no obligation.</p>
+    <h2 id="bandTitle" class="lp-h2">Come and see us</h2>
     <p class="lp-hero__btns">
       <a class="btn lp-btn lp-btn--light" href="/care-homes">Book a visit</a>
       <% if (tel) { %><a class="btn lp-btn lp-btn--line" href="tel:<%= tel %>">Call <%= SITE.phone %></a><% } %>
@@ -225,7 +221,7 @@
   <div class="container lp-enquire">
     <div class="lp-head lp-head--center">
       <h2 id="enqTitle" class="lp-h2">Talk to our team</h2>
-      <p class="lp-lead">Tell us a little about who the care is for. We usually reply within one working day.</p>
+      <p class="lp-lead">We reply within one working day.</p>
     </div>
     <form class="lp-form" action="/contact" method="post">
       <div class="field"><label for="e-name">Your name *</label><input id="e-name" name="name" required autocomplete="name" /></div>
@@ -255,19 +251,19 @@
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 6h17l7 7v29H12Z"/><path d="M29 6v7h7M18 22h12M18 28h12M18 34h8"/></svg>
         <h3>Guides for families</h3>
-        <p>Free guides to choosing a care home, living well with dementia and making the move easier.</p>
+        <p>Choosing a home, dementia care and moving in.</p>
         <a href="/help-and-advice">Read the guides</a>
       </li>
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M19.5 19a4.7 4.7 0 0 1 9 1.6c0 3.2-4.5 4-4.5 7M24 33h.01"/></svg>
         <h3>Questions families ask</h3>
-        <p>Visiting, moving in, what to bring, and how dementia care works, answered in plain English.</p>
+        <p>Visiting, moving in and what to bring.</p>
         <a href="/faqs">See the answers</a>
       </li>
       <li class="lp-value">
         <svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="30" rx="2"/><path d="M8 18h32M16 6v8M32 6v8M16 26h6M16 32h10"/></svg>
         <h3>For professionals</h3>
-        <p>Discharge teams and social workers: see each home’s specialist care and make a referral.</p>
+        <p>Specialist care and referrals.</p>
         <a href="/professionals">Make a referral</a>
       </li>
     </ul>

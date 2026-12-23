@@ -696,7 +696,7 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page .lp-search .btn { height: 48px; }
 .page .lp-search__links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 0.4rem 0 0; font-size: 0.92rem; }
 .page .lp-search__links a { color: var(--c-action); text-decoration: underline; text-underline-offset: 0.15em; }
-@media (max-width: 860px) { .page .lp-search, .page .lp-search:has(#f-region) { grid-template-columns: 1fr 1fr; } .page .lp-search__q, .page .lp-search .btn { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .page .lp-search, .page .lp-search:has(#f-region) { grid-template-columns: 1fr 1fr; } .page .lp-search__q, .page .lp-search__go { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .page .lp-search, .page .lp-search:has(#f-region) { grid-template-columns: 1fr; padding: 1rem; } }
 
 /* Value and resource cards */
@@ -800,7 +800,7 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
   .page .lp-hero__lead { font-size: 1rem; margin-bottom: 0; }
   .page .lp-hero > .lp-hero__in > .lp-hero__btns { display: none; }
   .page .lp-search, .page .lp-search:has(#f-region) { grid-template-columns: 1fr 1fr; padding: 0.9rem; gap: 0.5rem 0.6rem; margin-top: 1.1rem; }
-  .page .lp-search__q, .page .lp-search .btn { grid-column: 1 / -1; }
+  .page .lp-search__q, .page .lp-search__go { grid-column: 1 / -1; }
   .page .lp-search label { font-size: 0.85rem; }
   .page .lp-search select, .page .lp-search input { font-size: 16px; padding-top: 0.55rem; padding-bottom: 0.55rem; }
   .page .lp-search .btn { height: 46px; }
@@ -867,3 +867,16 @@ html:has(.home-tabs) { scroll-padding-top: 150px; }
 .page .careers-hero :is(.btn--primary, .btn--gold) { background: #fff; color: var(--c-navy); border-color: #fff; }
 .page .careers-hero .btn--ghost { color: #fff; border-color: rgba(255, 255, 255, 0.75); background: transparent; }
 .page .page-hero h1, .page .careers-hero h1 { letter-spacing: 0.1em; font-size: clamp(1.9rem, 1.2rem + 2.8vw, 3.4rem); }
+
+/* Search: location and map as icons rather than text links. */
+.page .lp-search__in { position: relative; }
+.page .lp-search__in input { width: 100%; padding-right: 3rem; }
+.page .lp-search__locate { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; color: var(--c-action); border-radius: 3px; }
+.page .lp-search__locate:hover { background: var(--c-mint); }
+.page .lp-search__go { display: flex; gap: 0.5rem; }
+.page .lp-search__go .btn { flex: 1; white-space: nowrap; }
+.page .lp-search__map { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid var(--c-action); color: var(--c-action); border-radius: 3px; }
+.page .lp-search__map:hover { background: var(--c-mint); }
+.page :is(.lp-search__locate, .lp-search__map) svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.page .lp-search { padding-bottom: 1.25rem; }
+@media (max-width: 560px) { .page .lp-search__map { height: 46px; width: 46px; } .page .lp-search { padding-bottom: 0.9rem; } }

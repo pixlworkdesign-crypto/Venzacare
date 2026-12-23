@@ -5,7 +5,6 @@
     <div class="crumbs"><a href="/">Home</a> › Help &amp; advice</div>
     <span class="eyebrow hero__eyebrow">Help &amp; advice</span>
     <h1>Help with choosing care</h1>
-    <p>Inspection ratings and the questions families ask most, in plain English. If you can’t find what you need, call us on <a href="tel:<%= SITE.phone.replace(/\s/g,'') %>"><%= SITE.phone %></a>.</p>
   </div>
 </section>
 
@@ -21,7 +20,6 @@
       ].forEach(function (c) { %>
       <a href="<%= c.href %>" class="care-card"><div class="care-card__body">
         <h3><%= c.t %></h3>
-        <p><%= c.d %></p>
         <span class="care-card__link"><%= c.l %> →</span>
       </div></a>
       <% }) %>
@@ -34,7 +32,6 @@
     <div class="section-head center">
       <span class="eyebrow">Free guides</span>
       <h2 class="h2">Guides for families</h2>
-      <p class="lead" style="margin-inline:auto;">Download, print or share with the rest of the family. Free, with no obligation.</p>
     </div>
     <div class="guides">
       <% [
