@@ -21,6 +21,35 @@
       <a class="btn lp-btn lp-btn--light" href="/care-homes">Book a visit</a>
       <% if (tel) { %><a class="btn lp-btn lp-btn--line" href="tel:<%= tel %>">Call <%= SITE.phone %></a><% } %>
     </p>
+    <form class="lp-search" action="/care-homes" method="get" role="search" aria-label="Find a care home">
+      <div class="field lp-search__q">
+        <label for="f-q">Town or postcode</label>
+        <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" autocomplete="postal-code" />
+      </div>
+      <div class="field">
+        <label for="f-care">Type of care</label>
+        <select id="f-care" name="careType">
+          <option value="">Any type of care</option>
+          <% homeCareTypes.forEach(function (c) { %><option value="<%= c %>"><%= c %></option><% }) %>
+        </select>
+      </div>
+      <% if (homeRegions.length > 1) { %>
+      <div class="field">
+        <label for="f-region">Region</label>
+        <select id="f-region" name="region">
+          <option value="">All regions</option>
+          <% homeRegions.forEach(function (r) { %><option value="<%= r %>"><%= r %></option><% }) %>
+        </select>
+      </div>
+      <% } %>
+      <button type="submit" class="btn btn--primary lp-btn">Find a home</button>
+      <p class="lp-search__links">
+        <a href="/care-homes?near=me">Use my location</a>
+        <a href="/care-homes#homes-map">See homes on a map</a>
+        <a href="/care-homes">Specialist care and facilities</a>
+        <% if (offeredCare.length) { %><a href="#our-care">Unsure which type of care you need?</a><% } %>
+      </p>
+    </form>
     <% if (heroQuote) { %>
     <figure class="lp-hero__quote">
       <blockquote><p>“<%= heroQuote.quote %>”</p></blockquote>
@@ -30,45 +59,14 @@
   </div>
 </section>
 
-<!-- SEARCH: sits over the bottom of the photo -->
-<div class="container lp-search-wrap">
-  <form class="lp-search" action="/care-homes" method="get" role="search" aria-label="Find a care home">
-    <div class="field lp-search__q">
-      <label for="f-q">Town or postcode</label>
-      <input type="text" id="f-q" name="q" placeholder="<%= searchExample %>" autocomplete="postal-code" />
-    </div>
-    <div class="field">
-      <label for="f-care">Type of care</label>
-      <select id="f-care" name="careType">
-        <option value="">Any type of care</option>
-        <% homeCareTypes.forEach(function (c) { %><option value="<%= c %>"><%= c %></option><% }) %>
-      </select>
-    </div>
-    <% if (homeRegions.length > 1) { %>
-    <div class="field">
-      <label for="f-region">Region</label>
-      <select id="f-region" name="region">
-        <option value="">All regions</option>
-        <% homeRegions.forEach(function (r) { %><option value="<%= r %>"><%= r %></option><% }) %>
-      </select>
-    </div>
-    <% } %>
-    <button type="submit" class="btn btn--primary lp-btn">Find a home</button>
-    <p class="lp-search__links">
-      <a href="/care-homes?near=me">Use my location</a>
-      <a href="/care-homes#homes-map">See homes on a map</a>
-      <a href="/care-homes">Specialist care and facilities</a>
-      <% if (offeredCare.length) { %><a href="#our-care">Unsure which type of care you need?</a><% } %>
-    </p>
-  </form>
-</div>
+
 
 <!-- WHAT WE STAND FOR: three plain promises we can back up -->
 <section class="lp-section" aria-labelledby="valuesTitle">
   <div class="container">
     <div class="lp-head lp-head--center">
-      <p class="lp-eyebrow">Venza Care UK</p>
-      <h2 id="valuesTitle" class="lp-h2">Good care, close to home</h2>
+      <p class="lp-eyebrow">Our promise</p>
+      <h2 id="valuesTitle" class="lp-h2">Why families choose us</h2>
     </div>
     <ul class="lp-values">
       <li class="lp-value">
