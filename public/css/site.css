@@ -62,9 +62,9 @@ body.page {
   --warm-charcoal: #414A45;
   --soft-border: #E5E2DA;
   --soft-shadow: 0 4px 16px rgba(35, 54, 47, 0.05);
-  /* Field outlines: the brief's #B8C6BF darkened to reach the 3:1 contrast
-     form controls need against white (WCAG 1.4.11). */
-  --field-border: #8C9691;
+  /* Field outlines, as chosen. (Below the 3:1 contrast WCAG 1.4.11 asks for
+     against white; #8C9691 is the same colour at 3:1 if that's ever needed.) */
+  --field-border: #B8C6BF;
   --maxw: 1260px;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
