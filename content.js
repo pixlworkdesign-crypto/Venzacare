@@ -67,7 +67,7 @@ function photoAbs(p, base) {
    staff hub (Site images); the choice is kept in site settings as
    SITE.images[key], and a blank means the original picture bundled here. */
 const SITE_IMAGES = [
-  { key: 'hero', label: 'Our care photo', where: 'The photo at the top of Our care. Also the picture shown when the website is shared on social media or in a message (each home’s page shares its own photo).', file: 'hero-home.jpg' },
+  { key: 'hero', label: 'Sharing picture', where: 'The picture shown when the website is shared on social media or in a message (each home’s page shares its own photo).', file: 'hero-home.jpg' },
   { key: 'about', label: 'About us', where: 'The wide photo on About us.', file: 'about.webp' },
   { key: 'careResidential', label: 'Residential care', where: 'Our care page.', file: 'care-cards.webp' },
   { key: 'careNursing', label: 'Nursing care', where: 'Our care page.', file: 'care-tea.webp' },

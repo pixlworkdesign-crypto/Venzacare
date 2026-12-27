@@ -3,8 +3,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-<section class="page-hero">
-  <div class="container">
+<section class="page-hero page-hero--find">
+  <div class="container find-split">
+   <div class="find-split__main">
     <div class="crumbs" hidden><a href="/">Home</a> › Find a home</div>
     <h1>Find a Venza Care home</h1>
     <!-- Finder -->
@@ -48,6 +49,10 @@
         <% } %>
       </form>
     </div>
+   </div>
+   <div class="find-split__map" id="mapSlotTop">
+    <div id="homes-map" class="homes-map" role="region" aria-label="Map showing the location of our care homes"></div>
+   </div>
   </div>
 </section>
 
@@ -77,7 +82,7 @@
       <p>Try widening your search, or <button type="button" class="link-btn" id="emptyClear">view all our homes</button>.</p>
     </div>
 
-    <div id="homes-map" class="homes-map" role="region" aria-label="Map showing the location of our care homes" style="margin-top:2.5rem;margin-bottom:0;"></div>
+    <div id="mapSlotBottom" class="find-map-bottom"></div>
   </div>
 </section>
 
@@ -100,6 +105,16 @@
 
     // ----- Map -----
     var mapEl = document.getElementById('homes-map');
+    // Computers: the map sits beside the search. Phones and tablets: below the results.
+    var mapTop = document.getElementById('mapSlotTop'), mapBottom = document.getElementById('mapSlotBottom');
+    var smallMq = window.matchMedia('(max-width: 1023px)');
+    function placeMap() {
+      if (!mapEl || !mapTop || !mapBottom) return;
+      var target = smallMq.matches ? mapBottom : mapTop;
+      if (mapEl.parentNode !== target) { target.appendChild(mapEl); if (typeof map !== 'undefined' && map) map.invalidateSize(); }
+    }
+    placeMap();
+    if (smallMq.addEventListener) smallMq.addEventListener('change', placeMap);
     var map = null, markerById = {}, userMarker = null;
     if (mapEl && window.L) {
       // The scroll wheel scrolls the page; zoom with the + and – buttons.

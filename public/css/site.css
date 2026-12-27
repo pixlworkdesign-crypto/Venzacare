@@ -1133,27 +1133,21 @@ html.menu-open .mobile-cta, html.menu-open .venza-chat-btn { display: none !impo
 .page .home-top__actions { gap: 12px 16px; margin: 1.5rem 0 1.1rem; }
 .page .home-top__more a, .page .home-top__more .link-btn { color: var(--vz-teal); font: 500 1rem Arial, Helvetica, sans-serif; }
 
-/* ---------- Our care: the composition changes as you read down ---------- */
-.page .care-sec { padding: clamp(48px, 1.5rem + 4.5vw, 104px) 0; background: var(--vz-paper); }
-.page .care-sec__grid { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: clamp(32px, 4.5vw, 72px); align-items: center; }
-.page .care-sec__photo img { display: block; width: 100%; height: auto; aspect-ratio: 1.25; object-fit: cover; border-radius: 18px; }
+/* ---------- Our care: one photo size, alternating sides ---------- */
+.page .care-sec { padding: clamp(48px, 1.5rem + 4.5vw, 96px) 0; background: var(--vz-paper); scroll-margin-top: 96px; }
+.page .care-sec--alt { background: var(--vz-cream); }
+.page .care-sec__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.page .care-sec--alt .care-sec__photo { order: 2; }
+.page .care-sec__photo img { display: block; width: 100%; height: auto; aspect-ratio: 1.4; object-fit: cover; border-radius: 18px; }
 .page .care-sec__h { margin: 0 0 1rem; }
 .page .care-sec__text { font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem); max-width: 60ch; margin: 0 0 1rem; }
 .page .care-sec__where { font-size: 1rem; max-width: 60ch; margin: 0 0 1.5rem; }
 .page .care-sec__where strong { color: var(--vz-ink); }
-.page .care-sec--side-rev { background: #E9EFE8; }
-.page .care-sec--side-rev .care-sec__grid { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
-.page .care-sec--side-rev .care-sec__photo { order: 2; }
-.page .care-sec--wide .care-sec__grid { display: block; }
-.page .care-sec--wide .care-sec__photo img { aspect-ratio: 2.6; }
-.page .care-sec--wide .care-sec__copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: clamp(32px, 4.5vw, 72px); margin-top: clamp(28px, 3vw, 44px); }
-.page .care-sec--wide .care-sec__copy > * { grid-column: 2; }
-.page .care-sec--wide .care-sec__copy > .care-sec__h { grid-column: 1; grid-row: 1 / span 3; }
-.page .care-sec--wide .care-sec__copy > .btn { justify-self: start; }
-.page .care-sec--pairs { background: var(--vz-cream); }
-.page .care-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(40px, 5vw, 80px); align-items: start; }
-.page .care-pair .care-sec__photo { margin-bottom: clamp(20px, 2vw, 28px); }
-.page .care-pair .care-sec__photo img { aspect-ratio: 1.5; border-radius: 16px; }
+.page .care-jump ul { list-style: none; margin: clamp(24px, 2.4vw, 36px) 0 0; padding: 0; border-top: 1px solid #E6E0D5; max-width: 26rem; }
+.page .care-jump li { border-bottom: 1px solid #E6E0D5; max-width: none; }
+.page .care-jump a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 13px 2px; color: var(--vz-ink); font: 400 clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem)/1.3 Georgia, 'Times New Roman', serif; text-decoration: none; }
+.page .care-jump a::after { content: '→'; font-family: Arial, Helvetica, sans-serif; color: var(--vz-teal); }
+.page .care-jump a:hover { color: var(--vz-teal); }
 
 /* ---------- About us: words first, one wide photo, plain rows ---------- */
 .page .about-intro__grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 88px); align-items: start; }
@@ -1263,12 +1257,10 @@ html.menu-open .mobile-cta, html.menu-open .venza-chat-btn { display: none !impo
 
 /* ---------- Tablets and phones ---------- */
 @media (max-width: 1023px) {
-  .page .ph-split, .page .home-top__grid, .page .care-sec__grid, .page .care-sec--side-rev .care-sec__grid, .page .about-intro__grid, .page .about-values__grid, .page .guides-split { grid-template-columns: minmax(0, 1fr); }
-  .page .ph-split__photo, .page .home-top__photo, .page .care-sec__photo, .page .care-sec--side-rev .care-sec__photo, .page .guides-split__photo { order: -1; }
+  .page .ph-split, .page .home-top__grid, .page .care-sec__grid, .page .about-intro__grid, .page .about-values__grid, .page .guides-split { grid-template-columns: minmax(0, 1fr); }
+  .page .ph-split__photo, .page .home-top__photo, .page .care-sec__photo, .page .care-sec--alt .care-sec__photo, .page .guides-split__photo { order: -1; }
   .page .ph-split__photo img, .page .home-top__photo img { aspect-ratio: 1.65; border-radius: 14px; }
-  .page .care-sec__photo img, .page .care-sec--wide .care-sec__photo img, .page .guides-split__photo img { aspect-ratio: 1.6; border-radius: 14px; }
-  .page .care-sec--wide .care-sec__copy { display: block; }
-  .page .care-pairs { grid-template-columns: minmax(0, 1fr); }
+  .page .care-sec__photo img, .page .guides-split__photo img { aspect-ratio: 1.6; border-radius: 14px; }
   .page .about-photo img { aspect-ratio: 1.6; border-radius: 14px; }
   .page .finder--panel form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .page .finder--panel form > .field:first-child { grid-column: 1 / -1; }
@@ -1320,3 +1312,22 @@ html.menu-open .mobile-cta, html.menu-open .venza-chat-btn { display: none !impo
   .page .home-sec { padding: 0.75rem 0; }
   .page .page-hero, .page .careers-hero { padding: 0.5rem 0; background: none; }
 }
+
+/* ---------- Find a home: the search on the left, the map of the homes on the right ---------- */
+.page .page-hero--find { padding-bottom: clamp(32px, 0.75rem + 3vw, 56px); }
+.page .find-split { display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); gap: clamp(28px, 3.5vw, 56px); align-items: stretch; }
+.page .find-split__main { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.page .find-split .finder--panel form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.page .find-split .finder--panel form > .field:first-child { grid-column: 1 / -1; }
+.page .find-split__map { position: relative; min-height: 380px; }
+.page .find-split__map .homes-map { position: absolute; inset: 0; height: auto; margin: 0; border-radius: 18px; box-shadow: none; }
+.page .page-hero--find + .section { padding-top: clamp(28px, 1rem + 2vw, 48px); }
+.page .find-map-bottom .homes-map { margin: clamp(28px, 3vw, 40px) 0 0; box-shadow: none; }
+@media (max-width: 1023px) {
+  .page .find-split { grid-template-columns: minmax(0, 1fr); }
+  .page .find-split__map { display: none; }
+}
+@media (max-width: 560px) {
+  .page .find-split .finder--panel form { grid-template-columns: minmax(0, 1fr); }
+}
+.page .care-jump a { text-decoration: none !important; }
