@@ -27,11 +27,11 @@
 </section>
 
 <section class="section section--alt" id="guides">
-  <div class="container">
-    <div class="section-head center">
+  <div class="container guides-split">
+    <div class="guides-split__photo"><%- include('partials/pic', { src: '/images/family-garden.webp', alt: 'An older woman and a younger woman looking at a photograph together on a garden bench.', sizes: '(max-width: 1023px) calc(100vw - 40px), 42vw', pos: 'center 40%' }) %></div>
+    <div class="guides-split__copy">
       <h2 class="h2">Guides for families</h2>
-    </div>
-    <div class="guides">
+      <div class="guides">
       <% [
         { t: 'A guide to choosing a care home', d: 'What to look for, questions to ask and how to know it feels right.', pdf: '/guides/choosing-a-care-home.pdf' },
         { t: 'Living well with dementia', d: 'Practical advice and reassurance for families and carers.', pdf: '/guides/living-well-with-dementia.pdf' },
@@ -46,6 +46,7 @@
         </a>
       </div>
       <% }) %>
+    </div>
     </div>
   </div>
 </section>

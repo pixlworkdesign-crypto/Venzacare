@@ -1,33 +1,49 @@
 <%- include('partials/header') %>
+<% function homesWith(type) {
+     return homes.filter(function(h){ return h.careTypes.indexOf(type) > -1; }).map(function(h){ return h.name + ' (' + h.town + ')'; });
+   }
+   function listNames(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''); }
+   var care = careTypesOf(SITE); var heroImg = siteImage(SITE, 'hero'); %>
 
-<section class="page-hero">
-  <div class="container">
-    <div class="crumbs"><a href="/">Home</a> › Our care</div>
-    <h1>Care that grows as needs change</h1>
+<section class="page-hero page-hero--split">
+  <div class="container ph-split">
+    <div class="ph-split__copy">
+      <div class="crumbs"><a href="/">Home</a> › Our care</div>
+      <h1>Care that grows as needs change</h1>
+    </div>
+    <% if (heroImg) { %><div class="ph-split__photo"><%- include('partials/pic', { src: heroImg, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 50vw', pos: 'center 30%', eager: true }) %></div><% } %>
   </div>
 </section>
 
-<section class="section">
-  <div class="container">
-    <% function homesWith(type) {
-         return homes.filter(function(h){ return h.careTypes.indexOf(type) > -1; }).map(function(h){ return h.name + ' (' + h.town + ')'; });
-       }
-       function listNames(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''); }
-       var care = careTypesOf(SITE);
-    care.forEach(function(c, idx){ %>
-    <% var where = homesWith(c.name); var anchor = c.name.toLowerCase().replace(/[^a-z]+/g, '-'); var img = careImage(SITE, c); %>
-    <div class="split <%= idx % 2 ? 'split--reverse' : '' %>" id="<%= anchor %>" style="margin-bottom: 3.5rem;scroll-margin-top:96px;">
-      <% if (img) { %><div class="split__media split__media--bordered has-photo" style="background-image:url('<%= img %>'); background-position: <%= c.position || 'center 22%' %>;"></div><% } else { %><div class="split__media split__media--bordered"></div><% } %>
-      <div>
-        <h2 class="h2" style="font-size:1.9rem;"><%= c.name %></h2>
-        <% if (c.description) { %><p class="lead" style="font-size:1.05rem;"><%= c.description %></p><% } %>
-        <% if (where.length) { %><p class="muted" style="margin-top:-.4rem;"><strong style="color:var(--green-800)">Available at:</strong> <%= where.length === homes.length ? 'all our homes — ' + listNames(where) : listNames(where) %>.</p><% } %>
-        <a href="/care-homes?careType=<%= encodeURIComponent(c.name) %>" class="btn btn--ghost mt-1">Find <%= c.name.toLowerCase() %> homes</a>
-      </div>
-    </div>
+<%# Each type of care in turn. The layout changes as you go down the page:
+    a photo beside the text, the same reversed on pale sage, one wide photo,
+    then the rest in pairs. %>
+<% function careBody(c, where, hTag) { %>
+  <<%= hTag %> class="care-sec__h" id="h-<%= c.anchor %>"><%= c.name.charAt(0) + c.name.slice(1).toLowerCase() %></<%= hTag %>>
+  <% if (c.description) { %><p class="care-sec__text"><%= c.description %></p><% } %>
+  <% if (where.length) { %><p class="care-sec__where"><strong>Available at:</strong> <%= where.length === homes.length ? 'all our homes — ' + listNames(where) : listNames(where) %>.</p><% } %>
+  <a href="/care-homes?careType=<%= encodeURIComponent(c.name) %>" class="btn btn--ghost">Find <%= c.name.toLowerCase() %> homes</a>
+<% } %>
+<% care.forEach(function (c) { c.anchor = c.name.toLowerCase().replace(/[^a-z]+/g, '-'); c.img = careImage(SITE, c); }); %>
+<% care.slice(0, 3).forEach(function (c, idx) { var where = homesWith(c.name); %>
+<section class="care-sec care-sec--<%= ['side', 'side-rev', 'wide'][idx] %>" id="<%= c.anchor %>" aria-labelledby="h-<%= c.anchor %>">
+  <div class="container care-sec__grid">
+    <% if (c.img) { %><div class="care-sec__photo"><%- include('partials/pic', { src: c.img, alt: '', sizes: idx === 2 ? '(max-width: 1023px) calc(100vw - 40px), 90vw' : '(max-width: 1023px) calc(100vw - 40px), 50vw', pos: c.position || 'center 30%' }) %></div><% } %>
+    <div class="care-sec__copy"><% careBody(c, where, 'h2') %></div>
+  </div>
+</section>
+<% }) %>
+<% if (care.length > 3) { %>
+<section class="care-sec care-sec--pairs">
+  <div class="container care-pairs">
+    <% care.slice(3).forEach(function (c) { var where = homesWith(c.name); %>
+    <article class="care-pair" id="<%= c.anchor %>" aria-labelledby="h-<%= c.anchor %>">
+      <% if (c.img) { %><div class="care-sec__photo"><%- include('partials/pic', { src: c.img, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 45vw', pos: c.position || 'center 30%' }) %></div><% } %>
+      <% careBody(c, where, 'h2') %>
+    </article>
     <% }) %>
   </div>
 </section>
-
+<% } %>
 
 <%- include('partials/footer') %>

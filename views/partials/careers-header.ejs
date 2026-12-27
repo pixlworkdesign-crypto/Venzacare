@@ -13,8 +13,6 @@
   <meta property="og:image" content="<%= baseUrl + '/og/site/careers.jpg' %>" />
   <meta property="og:image:type" content="image/jpeg" />
   <% if (jsonLd) { %><script type="application/ld+json"><%- ldScript(jsonLd) %></script><% } %>
-  <link rel="preload" href="/fonts/inter-latin-6327a85b.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="<%= asset('/css/fonts.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/site.css') %>" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -22,7 +20,7 @@
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
 </head>
-<body class="page careers-portal" data-art="careers" style="--banner: url('<%= siteImage(SITE, 'careers') %>')">
+<body class="page careers-portal" data-art="careers">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="careers-nav">
     <div class="careers-nav__inner">

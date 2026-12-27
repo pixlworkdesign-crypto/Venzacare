@@ -6,12 +6,11 @@
   <title><%= home.name %> brochure · <%= SITE.name %></title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="<%= pageUrl %>" />
-  <link rel="stylesheet" href="<%= asset('/css/fonts.css') %>" />
   <style>
     :root { --primary: #153D4E; --action: #006D80; --navy: #123E50; --mint: #DEF0EE; --off: #F6F8F5; --line: #C6D9DC; --text2: #405C65; --ink: #1E3540; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; background: #e8eeec; color: var(--ink); font: 400 10.5pt/1.5 Inter, system-ui, sans-serif; }
-    h1, h2, h3 { font-family: Newsreader, Georgia, serif; font-weight: 500; color: var(--primary); letter-spacing: -0.01em; margin: 0; }
+    html, body { margin: 0; background: #e8eeec; color: var(--ink); font: 400 10.5pt/1.5 Arial, Helvetica, sans-serif; }
+    h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; color: var(--primary); letter-spacing: -0.01em; margin: 0; }
     h1 { font-size: 30pt; line-height: 1.05; font-weight: 400; }
     h2 { font-size: 17pt; margin: 0 0 2.5mm; padding-top: 1mm; }
     h3 { font-size: 12.5pt; margin: 0 0 1mm; }
@@ -34,7 +33,7 @@
     .fact { padding: 3mm 3mm 3mm 0; }
     .fact + .fact { padding-left: 3mm; border-left: 0.3mm solid var(--line); }
     .fact span { display: block; font-size: 8.5pt; color: var(--text2); }
-    .fact b { font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 13pt; color: var(--primary); }
+    .fact b { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; font-size: 13pt; color: var(--primary); }
     .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 9mm; }
     .care-item { break-inside: avoid; margin-bottom: 3.5mm; }
     .care-item p { font-size: 9.4pt; line-height: 1.45; color: var(--ink); }
@@ -48,15 +47,15 @@
     .mgr img { width: 30mm; height: 36mm; object-fit: cover; border-radius: 1mm; }
     .mgr--noimg { grid-template-columns: 1fr; }
     .panel { border: 0.3mm solid var(--line); padding: 4mm 5mm; border-radius: 1mm; break-inside: avoid; }
-    .cqc b { font-family: Newsreader, Georgia, serif; font-size: 15pt; font-weight: 500; color: var(--primary); }
+    .cqc b { font-family: Georgia, 'Times New Roman', serif; font-size: 15pt; font-weight: 500; color: var(--primary); }
     .visit { display: grid; grid-template-columns: 1fr 34mm; gap: 6mm; align-items: center; background: var(--mint); padding: 5mm 6mm; border-radius: 1mm; break-inside: avoid; }
     .visit .qr svg { width: 34mm; height: 34mm; display: block; background: #fff; }
     .visit .qr small { display: block; text-align: center; font-size: 7.5pt; color: var(--text2); margin-top: 1mm; }
     .visit strong { color: var(--primary); }
     .legal { font-size: 8.5pt; color: var(--text2); }
 
-    .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; padding: 10px 12px; background: var(--navy); color: #fff; font: 500 14px Inter, sans-serif; }
-    .bar button, .bar a { font: 600 14px Inter, sans-serif; padding: 9px 14px; border-radius: 3px; border: 1px solid #fff; cursor: pointer; text-decoration: none; background: #fff; color: var(--primary); min-height: 40px; display: inline-flex; align-items: center; }
+    .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; padding: 10px 12px; background: var(--navy); color: #fff; font: 500 14px Arial, Helvetica, sans-serif; }
+    .bar button, .bar a { font: 600 14px Arial, Helvetica, sans-serif; padding: 9px 14px; border-radius: 3px; border: 1px solid #fff; cursor: pointer; text-decoration: none; background: #fff; color: var(--primary); min-height: 40px; display: inline-flex; align-items: center; }
     .bar a { background: transparent; color: #fff; }
     .bar button:focus-visible, .bar a:focus-visible { outline: 3px solid #9fd8df; outline-offset: 2px; }
     .bar p { margin: 0; flex-basis: 100%; text-align: center; font-size: 13px; color: #d6ebe9; }

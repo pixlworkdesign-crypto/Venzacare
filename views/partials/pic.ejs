@@ -1,0 +1,5 @@
+<%# A responsive photo: our own pictures get the /img sizes; uploads are used as they are.
+    Pass src, alt, sizes, and optionally cls, pos (object-position), eager. %>
+<% var _w = [480, 800, 1200, 1600].filter(function (w) { return sized(src, w) !== src; });
+   var _set = _w.map(function (w) { return sized(src, w) + ' ' + w + 'w'; }).join(', '); %>
+<img<% if (typeof cls !== 'undefined' && cls) { %> class="<%= cls %>"<% } %> src="<%= _w.length ? sized(src, 1200) : src %>"<% if (_set) { %> srcset="<%= _set %>" sizes="<%= sizes %>"<% } %> alt="<%= alt %>"<% if (typeof pos !== 'undefined' && pos) { %> style="object-position: <%= pos %>"<% } %><% if (typeof eager !== 'undefined' && eager) { %> fetchpriority="high"<% } else { %> loading="lazy"<% } %> decoding="async" />

@@ -10,12 +10,14 @@
    data-extra="<%= (h.specialisms || []).concat(homeFacilityNames(h)).join('|') %>"
    data-lat="<%= h.lat %>" data-lng="<%= h.lng %>"<%- (typeof hidden !== 'undefined' && hidden) ? ' style="display:none"' : '' %>>
   <div class="home-card__media<%= h.photo ? ' has-photo' : '' %>"<% if (h.photo) { %> style="background-image:url('<%= photoSrc(h.photo) %>'); background-repeat:no-repeat; background-position:center; background-size:cover;"<% } %>>
-    <span class="home-card__rating <%= cqcClass(h) %>">CQC: <%= cqcLabel(h) %></span>
-    <% if (d.availability === 'available') { %><span class="avail-badge is-available">Rooms available</span><% } else if (d.availability === 'limited') { %><span class="avail-badge is-limited">Limited availability</span><% } else if (d.availability === 'waitlist') { %><span class="avail-badge is-waitlist">Waiting list</span><% } %>
   </div>
   <div class="home-card__body">
     <span class="home-card__town"><%= h.town %> · <%= h.postcode %></span>
     <h3><a class="home-card__link" href="/care-homes/<%= h.id %>"><%= h.name %></a></h3>
+    <p class="home-card__meta">
+      <span class="home-card__rating <%= cqcClass(h) %>">CQC: <%= cqcLabel(h) %></span>
+      <% if (d.availability === 'available') { %><span class="avail-badge is-available">Rooms available</span><% } else if (d.availability === 'limited') { %><span class="avail-badge is-limited">Limited availability</span><% } else if (d.availability === 'waitlist') { %><span class="avail-badge is-waitlist">Waiting list</span><% } %>
+    </p>
     <p><%= h.blurb %></p>
     <% if (h.careTypes.length) { %><p class="home-card__care"><%= lowerList(h.careTypes) %></p><% } %>
     <div class="home-card__actions">

@@ -20,8 +20,6 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#153D4E" />
   <% if (jsonLd) { %><script type="application/ld+json"><%- ldScript(jsonLd) %></script><% } %>
-  <link rel="preload" href="/fonts/inter-latin-6327a85b.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="<%= asset('/css/fonts.css') %>" />
   <% if (typeof heroPreload !== 'undefined' && heroPreload) { %><link rel="preload" as="image" href="<%= sized(heroPreload, 800) %>" media="(max-width: 760px)" fetchpriority="high" /><link rel="preload" as="image" href="<%= sized(heroPreload, 1600) %>" media="(min-width: 761px)" fetchpriority="high" /><% } %>
   <% if (typeof heroPhoto !== 'undefined' && heroPhoto) { %><link rel="preload" as="image" href="<%= sized(heroPhoto, 1200) %>" imagesrcset="<%= sized(heroPhoto, 800) %> 800w, <%= sized(heroPhoto, 1200) %> 1200w, <%= heroPhoto %> 1448w" imagesizes="(max-width: 1023px) calc(100vw - 40px), 48vw" fetchpriority="high" /><% } %>
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
@@ -41,14 +39,8 @@
      : /^\/contact/.test(currentPath) ? 'contact'
      : /^\/professionals/.test(currentPath) ? 'professionals'
      : 'garden');
-   var sitePhone = SITE.phone || '', siteTel = sitePhone.replace(/[^\d+]/g, '');
-   /* Each page's banner photo: one of the site photos staff manage in the hub. */
-   var bannerKey = { find: 'hero', care: 'careResidential', advice: 'careDementia', about: 'about', careers: 'careers', contact: 'careNursing', professionals: 'careNursing', gate: 'about', garden: 'about' }[art] || 'about';
-   /* Our care, Help and advice, Contact and For professionals use a care type's picture, as set under Care & facilities in the hub. */
-   var careBanner = { careResidential: 'residential care', careNursing: 'nursing care', careDementia: 'dementia care' }[bannerKey];
-   var bannerType = careBanner && careTypesOf(SITE).find(function (c) { return String(c.name).toLowerCase() === careBanner; });
-   var bannerSrc = (typeof bannerPhoto !== 'undefined' && bannerPhoto) || (bannerType && careImage(SITE, bannerType)) || siteImage(SITE, bannerKey); %>
-<body class="page<%= currentPath === '/' ? ' page--home' : '' %>" data-art="<%= art %>" style="--banner: url('<%= bannerSrc %>')">
+   var sitePhone = SITE.phone || '', siteTel = sitePhone.replace(/[^\d+]/g, ''); %>
+<body class="page<%= currentPath === '/' ? ' page--home' : '' %>" data-art="<%= art %>">
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="nav">
     <div class="nav__inner">

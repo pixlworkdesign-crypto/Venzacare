@@ -7,13 +7,8 @@
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › Find a home</div>
     <h1>Find a Venza Care home</h1>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
     <!-- Finder -->
-    <div class="finder" style="max-width:none;margin-top:0;margin-bottom:1.5rem;">
+    <div class="finder finder--panel">
       <form action="/care-homes" method="get" id="finderForm">
         <div class="field">
           <label for="q">Town or postcode</label>
@@ -53,7 +48,11 @@
         <% } %>
       </form>
     </div>
+  </div>
+</section>
 
+<section class="section">
+  <div class="container">
     <div class="finder-actions">
       <p class="muted" style="margin:0;" role="status" aria-live="polite" aria-atomic="true"><strong style="color:var(--green-800)"><span id="resultNum"><%= shownIds.length %></span></strong> home<span id="resultPlural"><%= shownIds.length===1?'':'s' %></span> found</p>
       <div class="finder-actions__btns">
