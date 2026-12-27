@@ -2,7 +2,7 @@
 
 <section class="page-hero">
   <div class="container">
-    <div class="crumbs"><a href="/">Home</a> › <a href="/careers">Careers</a> › <%= job.title %></div>
+    <div class="crumbs" hidden><a href="/">Home</a> › <a href="/careers">Careers</a> › <%= job.title %></div>
     <% if (job.service) { %><span class="badge badge--service" style="background:rgba(255,255,255,0.9);"><%= job.service %></span><% } %>
     <h1 style="margin-top:0.8rem;"><%= job.title %></h1>
     <p><%= job.summary %></p>
