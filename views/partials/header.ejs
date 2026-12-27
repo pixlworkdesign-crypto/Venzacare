@@ -23,6 +23,7 @@
   <link rel="preload" href="/fonts/inter-latin-6327a85b.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="<%= asset('/css/fonts.css') %>" />
   <% if (typeof heroPreload !== 'undefined' && heroPreload) { %><link rel="preload" as="image" href="<%= sized(heroPreload, 800) %>" media="(max-width: 760px)" fetchpriority="high" /><link rel="preload" as="image" href="<%= sized(heroPreload, 1600) %>" media="(min-width: 761px)" fetchpriority="high" /><% } %>
+  <% if (typeof heroPhoto !== 'undefined' && heroPhoto) { var hp = [800, 1200, 1600].map(function (w) { return sized(heroPhoto, w) + ' ' + w + 'w'; }); %><link rel="preload" as="image" href="<%= sized(heroPhoto, 1200) %>"<% if (hp[0].indexOf('/img/') === 0) { %> imagesrcset="<%= hp.join(', ') %>" imagesizes="(max-width: 1023px) calc(100vw - 40px), 640px"<% } %> fetchpriority="high" /><% } %>
   <link rel="stylesheet" href="<%= asset('/css/styles.css') %>" />
   <link rel="stylesheet" href="<%= asset('/css/site.css') %>" />
   <link rel="icon" href="/favicon.ico" sizes="any" />

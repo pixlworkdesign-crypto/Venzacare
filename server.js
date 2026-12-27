@@ -100,6 +100,25 @@ const SESSION_SECRET = env('SESSION_SECRET') || (IS_PROD ? '' : 'venza-dev-secre
 const HUB_SEALED = IS_PROD && !SESSION_SECRET;
 const MISSING_ADMIN_VARS = [!SESSION_SECRET && 'SESSION_SECRET'].filter(Boolean);
 const DEPLOY_ENV = process.env.VERCEL_ENV || (process.env.VERCEL ? 'unknown' : 'local');
+/* Made-up sample reviews (sample-reviews.json) are for the homepage design
+   preview only: shown on Vercel preview deployments and local copies, never
+   on the live site — nor on any deployment we can't identify. */
+const SAMPLE_REVIEWS_ALLOWED = DEPLOY_ENV === 'preview' || (DEPLOY_ENV === 'local' && process.env.NODE_ENV !== 'production');
+// What families say on the homepage: genuine reviews staff have approved,
+// or, where those don't exist yet and samples are allowed, the samples
+// (marked as such). Otherwise none, and the section is left out.
+function familyReviews(homes) {
+  const real = [];
+  homes.forEach((h) => content.approvedTestimonials(h).forEach((t) => real.push({
+    quote: t.quote,
+    attribution: [t.name || 'A family member', t.by ? '(' + t.by + ')' : ''].filter(Boolean).join(' '),
+    home: h.name,
+    isPlaceholder: false,
+  })));
+  if (real.length) return real.slice(0, 6);
+  if (!SAMPLE_REVIEWS_ALLOWED) return [];
+  return require('./sample-reviews.json').reviews.filter((r) => r && r.isPlaceholder === true).slice(0, 3);
+}
 /* Say exactly what's missing, and which Vercel environment this deployment is
    — variables scoped to "Production" are invisible to Preview deployments,
    which is the usual reason sign-in is off on a *.vercel.app link. */
@@ -391,8 +410,9 @@ app.get('/', wrap(async (req, res) => {
   const where = res.locals.areaText ? 'Care homes in ' + res.locals.areaText : '';
   res.render('index', Object.assign(finderFilters(res.locals.SITE, liveHomes), {
     title: where && (where + ' · ' + res.locals.SITE.name).length <= 65 ? where : 'Care homes',
-    heroPreload: content.siteImage(res.locals.SITE, 'hero'),
+    heroPhoto: content.siteImage(res.locals.SITE, 'homePhoto'),
     jsonLd: content.orgJsonLd(res.locals.SITE, res.locals.baseUrl),
+    familyReviews: familyReviews(liveHomes),
     description: 'Venza Care UK care homes' + (res.locals.placeText ? ' in ' + res.locals.placeText : '') + ': residential, nursing, dementia, respite and end-of-life care. Arrange a visit.',
     homes: await db.homes(),
     jobs: openJobs.filter((j) => j.featured).slice(0, 3),

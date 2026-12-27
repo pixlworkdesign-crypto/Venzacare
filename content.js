@@ -67,7 +67,8 @@ function photoAbs(p, base) {
    staff hub (Site images); the choice is kept in site settings as
    SITE.images[key], and a blank means the original picture bundled here. */
 const SITE_IMAGES = [
-  { key: 'hero', label: 'Homepage banner', where: 'The large photo at the top of the homepage, and the banner on Find a home and Compare homes. Also the picture shown when the website is shared on social media or in a message (each home’s page shares its own photo).', file: 'hero-home.jpg' },
+  { key: 'homePhoto', label: 'Homepage photo', where: 'The photo beside the main heading at the top of the homepage. Choose a bright, natural photo of people together; faces are kept in view on phones and computers.', file: 'home-welcome.webp' },
+  { key: 'hero', label: 'Banner and sharing picture', where: 'The banner on Find a home and Compare homes. Also the picture shown when the website is shared on social media or in a message (each home’s page shares its own photo).', file: 'hero-home.jpg' },
   { key: 'about', label: 'About us', where: 'The banner and the photo beside the introduction on About us. Also the banner on FAQs, CQC ratings, the privacy and cookie pages, and any other page without its own banner.', file: 'about.webp' },
   { key: 'careResidential', label: 'Residential care', where: 'Our care page.', file: 'care-residential.webp' },
   { key: 'careNursing', label: 'Nursing care', where: 'Our care page.', file: 'care-nursing.webp' },
@@ -216,10 +217,10 @@ function approvedTestimonials(home) {
    hub (Website text) and kept in site settings. Blank settings mean these
    defaults. */
 const DEFAULT_TEXT = {
-  heroTitle: 'Find a care home close to you',
-  heroLead: 'Search by town or postcode, or tell us what kind of care you’re looking for.',
-  homesTitle: '', // blank: "Homes with their own character"
-  homesLead: 'Every home offers residential, nursing and dementia care, so as needs change your loved one rarely has to move. CQC ratings are shown up front.',
+  heroTitle: 'Care that feels like home.',
+  heroLead: 'Choosing a care home is a big decision. Whether you’re looking for yourself or someone you love, we’re here to listen, answer your questions and help you find the right place.',
+  homesTitle: '', // blank: "A warm welcome awaits you."
+  homesLead: 'Each of our homes has its own character. Take a look around, explore the facilities and find somewhere that feels right for you.',
   aboutTitle: 'Care that starts with getting to know you',
   aboutText: 'Across our homes, people live the way they want to — a lie-in if they fancy one, a garden to potter in, a cup of tea made just how they like it. Our carers and nurses take time to learn the little things: a grandchild’s name, a favourite song, the routine that makes a day feel right.',
   teamValues: [
@@ -234,8 +235,10 @@ function textOf(SITE) {
   const T = Object.assign({}, DEFAULT_TEXT, (SITE && SITE.text) || {});
   // Saved before the new tagline: the old headline or a blank line means "use the default".
   // Earlier default headlines (and a blank line) mean "use the current default".
-  if (!T.heroTitle || ['The care home you’d choose for your own family', 'Better Care. Better Living.'].includes(T.heroTitle)) T.heroTitle = DEFAULT_TEXT.heroTitle;
-  if (!T.heroLead || T.heroLead === 'High-quality care that supports independence, comfort and wellbeing.') T.heroLead = DEFAULT_TEXT.heroLead;
+  if (!T.heroTitle || ['The care home you’d choose for your own family', 'Better Care. Better Living.', 'Find a care home close to you'].includes(T.heroTitle)) T.heroTitle = DEFAULT_TEXT.heroTitle;
+  if (!T.heroLead || ['High-quality care that supports independence, comfort and wellbeing.', 'Search by town or postcode, or tell us what kind of care you’re looking for.'].includes(T.heroLead)) T.heroLead = DEFAULT_TEXT.heroLead;
+  if (!T.homesTitle || ['Find the right home', 'Homes with their own character'].includes(T.homesTitle)) T.homesTitle = 'A warm welcome awaits you.';
+  if (!T.homesLead || T.homesLead === 'Every home offers residential, nursing and dementia care, so as needs change your loved one rarely has to move. CQC ratings are shown up front.') T.homesLead = DEFAULT_TEXT.homesLead;
   return T;
 }
 function faqsOf(SITE) { return SITE && Array.isArray(SITE.faqs) ? SITE.faqs : GENERAL_FAQS; }

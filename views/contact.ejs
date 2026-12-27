@@ -3,7 +3,6 @@
 <section class="page-hero">
   <div class="container">
     <div class="crumbs"><a href="/">Home</a> › Contact</div>
-    <span class="eyebrow hero__eyebrow">Contact us</span>
     <h1>Speak to a real person about care</h1>
   </div>
 </section>
@@ -17,7 +16,6 @@
           <strong>Thank you — your message has been sent.</strong><br />Our team will be in touch.
         </div>
         <% } %>
-        <span class="eyebrow">Send us a message</span>
         <h2 class="contact-panel__title">How can we help?</h2>
 
         <% if (error) { %><div class="alert alert--error" id="message-error" role="alert" tabindex="-1"><%= error %></div><% } %>
@@ -111,7 +109,6 @@
         <strong>Thank you — your callback request is in.</strong><br />A member of our team will call you back.
       </div>
       <% } %>
-      <span class="eyebrow">Prefer us to call you?</span>
       <h2 class="h2">Request a callback</h2>
       <% if (cbError) { %><div class="alert alert--error" id="callback-error" role="alert" tabindex="-1"><%= cbError %></div><% } %>
       <form action="/callback" method="post" class="callback-form">

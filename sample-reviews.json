@@ -1,0 +1,20 @@
+{
+  "_about": "Made-up reviews for the homepage design preview only. They are never shown on the live site (see sampleReviewsAllowed in server.js), never used in structured data or ratings, and are replaced automatically by genuine reviews once staff approve some in the staff hub (each home's Reviews panel).",
+  "reviews": [
+    {
+      "quote": "We were so worried about Mum moving into care. On our first visit, someone sat down with us over a cup of tea and answered every question we had. It made such a difference.",
+      "attribution": "Daughter of a resident",
+      "isPlaceholder": true
+    },
+    {
+      "quote": "Dad has always enjoyed his garden. Seeing him outside again, chatting away and taking an interest in the plants, has been lovely for all of us.",
+      "attribution": "Son of a resident",
+      "isPlaceholder": true
+    },
+    {
+      "quote": "It’s the little things I notice when I visit. They know how she likes her tea, which chair she prefers and when she wants a bit of peace and quiet.",
+      "attribution": "Family member",
+      "isPlaceholder": true
+    }
+  ]
+}

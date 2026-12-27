@@ -45,7 +45,6 @@
     </div>
     <article class="letter">
       <% if (M.exampleLetter) { %><p class="tm-example" role="note"><span>⚠</span><span><strong>Example welcome — template.</strong> Replace it on the home’s page in the staff hub (Home manager).</span></p><% } %>
-      <span class="eyebrow">A welcome from <%= M.first %></span>
       <h2 id="welcome-title">Welcome to <%= home.name %></h2>
       <p class="salute">Dear families,</p>
       <% M.letter.forEach(function (p) { %><p><%= p %></p><% }) %>
@@ -123,7 +122,7 @@
 <% if (T.values.length) { %>
 <section class="section section--alt" aria-labelledby="values-title">
   <div class="container">
-    <div class="section-head center"><span class="eyebrow">How we work</span><h2 class="h2" id="values-title">What the team stands for</h2></div>
+    <div class="section-head center"><h2 class="h2" id="values-title">What the team stands for</h2></div>
     <ul class="values">
       <% var vIcons = ['<path d="M12 21s-7-4.35-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.65-9.5 9-9.5 9Z"/>', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M14 12h.01"/>', '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'];
          T.values.forEach(function (v, i) { %>
@@ -162,7 +161,6 @@
 <section class="section" style="padding-top:0" aria-label="Next steps">
   <div class="container">
     <div class="cta-card cta-card--visit cta-card--wide">
-      <span class="eyebrow hero__eyebrow"><%= T.booking ? 'Come and say hello' : 'Come and see us' %></span>
       <h2><%= T.booking ? 'Arrange a visit' : 'Come and see us' %></h2>
       <p><%= T.booking ? 'Meet ' + M.first + ' and the team, and see ' + home.name + ' for yourself.' : 'Call ' + T.phone + ' to arrange a visit.' %></p>
       <div class="cta-card__btns">
