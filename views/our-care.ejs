@@ -5,35 +5,31 @@
    function listNames(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''); }
    var care = careTypesOf(SITE); %>
 
+<% var tel = SITE.phone ? SITE.phone.replace(/[^\d+]/g, '') : ''; var talk = { href: tel ? 'tel:' + tel : '/contact', label: 'Talk to our team', sr: tel ? ': call ' + SITE.phone : '' }; %>
 <% care.forEach(function (c) { c.anchor = c.name.toLowerCase().replace(/[^a-z]+/g, '-'); c.img = careImage(SITE, c); c.title = c.name.charAt(0) + c.name.slice(1).toLowerCase(); }); %>
-<section class="page-hero page-hero--split">
-  <div class="container ph-split">
-    <div class="ph-split__copy">
-      <div class="crumbs" hidden><a href="/">Home</a> › Our care</div>
-      <h1>Care that grows as needs change</h1>
-      <nav class="care-jump" aria-label="Types of care on this page">
-        <ul>
-          <% care.forEach(function (c) { %><li><a href="#<%= c.anchor %>"><%= c.title %></a></li><% }) %>
-        </ul>
-      </nav>
+<div class="lp">
+<%- include('partials/page-top', { crumb: 'Our care', h1: 'Care that grows as needs change', lead: 'From a little help with everyday routines to round-the-clock nursing care, our teams are here to support you in a way that suits you.', actions: [{ href: '/care-homes', label: 'Arrange a visit', primary: true }, talk], img: '/images/our-care.webp', pos: 'center 35%' }) %>
+
+<section class="lp-section care-types" aria-labelledby="typesTitle">
+  <div class="container">
+    <div class="lp-head lp-head--center"><h2 id="typesTitle" class="lp-h2">Types of care</h2></div>
+    <div class="ct-grid ct-grid--<%= care.length %>">
+      <% care.forEach(function (c) { var where = homesWith(c.name); %>
+      <article class="ct-card" id="<%= c.anchor %>" aria-labelledby="h-<%= c.anchor %>">
+        <% if (c.img) { %><div class="ct-card__img"><%- include('partials/pic', { src: c.img, alt: '', sizes: '(max-width: 760px) calc(100vw - 40px), (max-width: 1023px) 45vw, 33vw', pos: c.position || 'center 30%' }) %></div><% } %>
+        <div class="ct-card__body">
+          <h3 id="h-<%= c.anchor %>"><%= c.title %></h3>
+          <% if (c.description) { %><p><%= c.description %></p><% } %>
+          <% if (where.length) { %><p class="ct-card__where"><strong>Available at:</strong> <%= where.length === homes.length ? 'all our homes — ' + listNames(where) : listNames(where) %>.</p><% } %>
+          <a class="ct-card__link" href="/care-homes?careType=<%= encodeURIComponent(c.name) %>">Find <%= c.name.toLowerCase() %> homes</a>
+        </div>
+      </article>
+      <% }) %>
     </div>
-    <div class="ph-split__photo"><%- include('partials/pic', { src: '/images/our-care.webp', alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 50vw', pos: 'center 35%', eager: true }) %></div>
   </div>
 </section>
 
-<%# Each type of care: the same photo size every time, alternating sides. %>
-<% care.forEach(function (c, idx) { var where = homesWith(c.name); %>
-<section class="care-sec<%= idx % 2 ? ' care-sec--alt' : '' %>" id="<%= c.anchor %>" aria-labelledby="h-<%= c.anchor %>">
-  <div class="container care-sec__grid">
-    <% if (c.img) { %><div class="care-sec__photo"><%- include('partials/pic', { src: c.img, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 45vw', pos: c.position || 'center 30%' }) %></div><% } %>
-    <div class="care-sec__copy">
-      <h2 class="care-sec__h" id="h-<%= c.anchor %>"><%= c.title %></h2>
-      <% if (c.description) { %><p class="care-sec__text"><%= c.description %></p><% } %>
-      <% if (where.length) { %><p class="care-sec__where"><strong>Available at:</strong> <%= where.length === homes.length ? 'all our homes — ' + listNames(where) : listNames(where) %>.</p><% } %>
-      <a href="/care-homes?careType=<%= encodeURIComponent(c.name) %>" class="btn btn--ghost">Find <%= c.name.toLowerCase() %> homes</a>
-    </div>
-  </div>
-</section>
-<% }) %>
+<%- include('partials/homes-row', { homes: homes, title: 'Our homes', id: 'homesTitle' }) %>
+</div>
 
 <%- include('partials/footer') %>

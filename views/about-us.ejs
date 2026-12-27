@@ -1,45 +1,42 @@
 <%- include('partials/header') %>
 <% var T = textOf(SITE); %>
 
-<section class="page-hero page-hero--about">
-  <div class="container about-top">
-    <div>
-      <div class="crumbs" hidden><a href="/">Home</a> › About us</div>
-      <h1>About Venza Care</h1>
-    </div>
-    <div class="about-top__text">
-      <h2><%= T.aboutTitle %></h2>
-      <% if (T.aboutText) { %><p class="lead"><%= T.aboutText %></p><% } %>
-    </div>
-  </div>
-</section>
+<% var tel = SITE.phone ? SITE.phone.replace(/[^\d+]/g, '') : ''; var talk = { href: tel ? 'tel:' + tel : '/contact', label: 'Talk to our team', sr: tel ? ': call ' + SITE.phone : '' }; %>
+<div class="lp">
+<%- include('partials/page-top', { crumb: 'About us', h1: 'About Venza Care', lead: T.aboutText, actions: [{ href: '/care-homes', label: 'Find a home', primary: true }, talk], img: siteImage(SITE, 'about'), pos: 'center 22%' }) %>
 
-<%# The photo overlaps the cream introduction; the points sit in a row beneath it. %>
-<% var aboutImg = siteImage(SITE, 'about'); %>
-<section class="about-mid">
+<% if (T.aboutPoints && T.aboutPoints.length) { var icons = ['<path d="M8 40V22l16-12 16 12v18"/><path d="M19 40V28h10v12"/>', '<path d="M10 22h28M12 22c0 9 5 15 12 15s12-6 12-15M24 8v6M18 10v4M30 10v4"/>', '<path d="M8 34v-9a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v9M8 30h32M12 34v4M36 34v4M14 21v-5a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v5"/>', '<path d="M24 40s-14-8-14-19a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 11-14 19-14 19Z"/>']; %>
+<section class="lp-section" aria-labelledby="pointsTitle">
   <div class="container">
-    <% if (aboutImg) { %><div class="about-photo"><%- include('partials/pic', { src: aboutImg, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 90vw', pos: 'center 18%' }) %></div><% } %>
-    <% if (T.aboutPoints && T.aboutPoints.length) { %>
-    <ul class="about-points">
-      <% T.aboutPoints.forEach(function(p){ %><li><%= p %></li><% }) %>
+    <div class="lp-head lp-head--center"><h2 id="pointsTitle" class="lp-h2"><%= T.aboutTitle %></h2></div>
+    <ul class="lp-values about-points-row">
+      <% T.aboutPoints.forEach(function (p, i) { %>
+      <li class="lp-value"><svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><%- icons[i % icons.length] %></svg><h3><%= p %></h3></li>
+      <% }) %>
     </ul>
-    <% } %>
+  </div>
+</section>
+<% } %>
+
+<section class="lp-section lp-section--tint" aria-labelledby="valuesTitle">
+  <div class="container lp-split lp-split--page lp-split--rev">
+    <div class="lp-split__media"><%- include('partials/pic', { src: '/images/life.webp', alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 45vw', pos: 'center 40%' }) %></div>
+    <div>
+      <h2 id="valuesTitle" class="lp-h2">The things that matter most</h2>
+      <div class="lp-cares">
+        <% [
+          {t:'Known, not just cared for', d:'We get to know each person’s routines, stories and the little things that make a day feel right.'},
+          {t:'Care that adapts', d:'Residential, nursing, dementia, respite and end-of-life care across our homes. Each home’s page shows exactly what it offers.'},
+          {t:'Family welcome', d:'Each home’s page shows its visiting hours and how to reach the team there.'}
+        ].forEach(function(v){ %>
+        <article class="lp-care"><h3><%= v.t %></h3><p><%= v.d %></p></article>
+        <% }) %>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="section about-values" aria-labelledby="valuesTitle">
-  <div class="container about-values__grid">
-    <h2 id="valuesTitle">The things that matter most</h2>
-    <dl class="about-values__list">
-      <% [
-        {t:'Known, not just cared for', d:'We get to know each person’s routines, stories and the little things that make a day feel right.'},
-        {t:'Care that adapts', d:'Residential, nursing, dementia, respite and end-of-life care across our homes. Each home’s page shows exactly what it offers.'},
-        {t:'Family welcome', d:'Each home’s page shows its visiting hours and how to reach the team there.'}
-      ].forEach(function(v){ %>
-      <div><dt><%= v.t %></dt><dd><%= v.d %></dd></div>
-      <% }) %>
-    </dl>
-  </div>
-</section>
+<%- include('partials/homes-row', { homes: homes, title: 'Our homes', id: 'homesTitle' }) %>
+</div>
 
 <%- include('partials/footer') %>

@@ -1389,3 +1389,76 @@ html.menu-open .mobile-cta, html.menu-open .venza-chat-btn { display: none !impo
   .page .careers-homes { gap: 10px; }
   .page .careers-homes span { font-size: 0.875rem; }
 }
+
+/* ---------- Inner pages built from the homepage's parts ---------- */
+.page .vz-hero--page .vz-hero__main { padding-bottom: 5cqw; }
+.page .vz-hero--page h1 { font-size: 5cqw; text-wrap: balance; }
+.page .vz-hero--page .vz-lead { max-width: 38cqw; }
+.page .vz-hero--page .vz-scene img { object-position: inherit; }
+.page .vz-homes--page { background: var(--vz-paper); padding-top: 0; }
+.page .vz-homes--page .vz-homes-head { padding-top: var(--section-y, 80px); }
+.page .lp-split--page { align-items: center; }
+.page .lp-split--page .lp-split__media img { aspect-ratio: 1.05; border-radius: 18px; }
+.page .lp-split--rev .lp-split__media { order: 2; }
+.page .lp-section--tint .lp-care { background: var(--vz-paper); border-radius: 12px; }
+.page .lp-section .lp-value { border-radius: 14px; }
+
+/* Our care: a card for each type of care, two large then three */
+.page .ct-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(18px, 2vw, 28px); }
+.page .ct-card { grid-column: span 2; display: flex; flex-direction: column; background: var(--lp-warm, #f4f2ed); border-radius: 16px; overflow: hidden; scroll-margin-top: 110px; }
+.page .ct-grid--5 .ct-card:nth-child(-n+2), .page .ct-grid--2 .ct-card, .page .ct-grid--4 .ct-card { grid-column: span 3; }
+.page .ct-card__img img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; }
+.page .ct-grid--5 .ct-card:nth-child(-n+2) .ct-card__img img { aspect-ratio: 1.9; }
+.page .ct-card__body { display: flex; flex-direction: column; flex: 1; padding: clamp(20px, 2vw, 30px); }
+.page .ct-card h3 { font: 400 clamp(1.375rem, 1.2rem + 0.5vw, 1.75rem)/1.2 Georgia, 'Times New Roman', serif; color: var(--vz-ink); margin: 0 0 0.75rem; letter-spacing: -0.01em; }
+.page .ct-card p { color: var(--vz-text); font-size: 1rem; line-height: 1.6; margin: 0 0 0.9rem; max-width: none; }
+.page .ct-card__where { font-size: 0.9375rem !important; }
+.page .ct-card__where strong { color: var(--vz-ink); }
+.page .ct-card__link { margin-top: auto; padding-top: 0.4rem; font-weight: 600; color: var(--vz-teal); text-decoration: none; }
+.page .ct-card__link::after { content: ' ›'; }
+.page .ct-card__link:hover { text-decoration: underline; }
+
+/* About us: the four points as the homepage's centred cards */
+.page .about-points-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.page .about-points-row .lp-value { padding: 2.25rem 1.5rem 2rem; }
+.page .about-points-row .lp-value h3 { font-size: 1.25rem; margin-bottom: 1.5rem; }
+
+/* Help & advice */
+.page .help-start { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.page .help-start .lp-value { padding: 2.25rem 1.25rem 0; }
+.page .help-start .lp-value h3 { font-size: 1.3rem; }
+.page .guides-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); }
+.page .guides-row .guide-card { display: flex; flex-direction: column; border: 0; margin: 0; padding: clamp(22px, 2.2vw, 32px); }
+.page .guides-row .guide-card .ic { display: none; }
+.page .guides-row .guide-card h3 { font: 400 1.4rem/1.25 Georgia, 'Times New Roman', serif; }
+.page .guides-row .guide-card a { margin-top: auto; }
+.page .guides-row .guide-card a::after { content: none; }
+
+/* Careers */
+.page .careers-portal .vz-hero, .page.careers-portal .vz-hero { background: var(--vz-cream); }
+.page .careers-stats-row { display: flex; gap: 2.5rem; margin: 2.6cqw 0 0; padding: 1.6cqw 0 0; border-top: 1px solid #E6E0D5; max-width: 36cqw; }
+@media (max-width: 1023px) { .page .careers-stats-row { margin-top: 24px; padding-top: 16px; max-width: none; } }
+.page .careers-jobs { padding-top: clamp(32px, 3vw, 48px); }
+
+@media (max-width: 1199px) {
+  .page .help-start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .page .about-points-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .page .vz-hero--page h1 { font-size: clamp(34px, 8vw, 54px); }
+  .page .vz-hero--page .vz-lead { max-width: 60ch; font-size: 17px; margin: 14px 0 22px; }
+  .page .vz-hero--page .vz-actions { font-size: 16px; gap: 22px; flex-wrap: wrap; }
+  .page .vz-hero--page .vz-fill { font-size: 16px; padding: 14px 22px; border-radius: 8px; }
+  .page .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page .ct-card, .page .ct-grid--5 .ct-card:nth-child(-n+2), .page .ct-grid--2 .ct-card, .page .ct-grid--4 .ct-card { grid-column: span 1; }
+  .page .ct-grid--5 .ct-card:first-child { grid-column: 1 / -1; }
+  .page .ct-grid--5 .ct-card:nth-child(-n+2) .ct-card__img img { aspect-ratio: 1.6; }
+  .page .ct-grid--5 .ct-card:first-child .ct-card__img img { aspect-ratio: 2.2; }
+  .page .lp-split--rev .lp-split__media { order: 0; }
+  .page .guides-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .page .ct-grid, .page .help-start, .page .about-points-row { grid-template-columns: minmax(0, 1fr); }
+  .page .ct-grid--5 .ct-card:first-child .ct-card__img img { aspect-ratio: 1.6; }
+  .page .help-start .lp-value { padding: 1.5rem 1.25rem 0; }
+}

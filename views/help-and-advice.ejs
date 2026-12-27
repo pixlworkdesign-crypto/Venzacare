@@ -1,50 +1,47 @@
 <%- include('partials/header') %>
 
-<section class="page-hero page-hero--links">
-  <div class="container links-split">
-    <div>
-      <div class="crumbs" hidden><a href="/">Home</a> › Help &amp; advice</div>
-      <h1>Help with choosing care</h1>
-    </div>
-    <nav aria-label="Where to start">
-      <ul class="link-list">
+<% var tel = SITE.phone ? SITE.phone.replace(/[^\d+]/g, '') : ''; var talk = { href: tel ? 'tel:' + tel : '/contact', label: 'Talk to our team', sr: tel ? ': call ' + SITE.phone : '' }; %>
+<div class="lp">
+<%- include('partials/page-top', { crumb: 'Help & advice', h1: 'Help with choosing care', lead: 'Guides, answers and ratings to help you choose with confidence.', actions: [{ href: '/care-homes', label: 'Find a home', primary: true }, talk], img: '/images/family-garden.webp', alt: 'An older woman and a younger woman looking at a photograph together on a garden bench.', pos: 'center 40%' }) %>
+
+<section class="lp-section" aria-labelledby="startTitle">
+  <div class="container">
+    <div class="lp-head lp-head--center"><h2 id="startTitle" class="lp-h2">Where to start</h2></div>
+    <ul class="lp-values lp-res help-start">
       <% [
-        { href: '/cqc-ratings', t: 'CQC ratings' },
-        { href: '/faqs', t: 'Questions families ask' },
-        { href: '/compare', t: 'Compare our homes' },
-        { href: '/our-care', t: 'Types of care' },
-        { href: '/professionals', t: 'For professionals' }
+        { href: '/cqc-ratings', t: 'CQC ratings', a: 'See the ratings', i: '<path d="M24 6l5 10 11 1.6-8 7.8 1.9 11L24 31.2 14.1 36.4 16 25.4l-8-7.8L19 16Z"/>' },
+        { href: '/faqs', t: 'Questions families ask', a: 'See the answers', i: '<circle cx="24" cy="24" r="17"/><path d="M19.5 19a4.7 4.7 0 0 1 9 1.6c0 3.2-4.5 4-4.5 7M24 33h.01"/>' },
+        { href: '/compare', t: 'Compare our homes', a: 'Compare homes', i: '<rect x="6" y="10" width="15" height="28" rx="2"/><rect x="27" y="10" width="15" height="28" rx="2"/><path d="M10 18h7M10 24h7M31 18h7M31 24h7"/>' },
+        { href: '/our-care', t: 'Types of care', a: 'Our care', i: '<path d="M24 40s-14-8-14-19a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 11-14 19-14 19Z"/>' },
+        { href: '/professionals', t: 'For professionals', a: 'Make a referral', i: '<rect x="8" y="10" width="32" height="30" rx="2"/><path d="M8 18h32M16 6v8M32 6v8M16 26h6M16 32h10"/>' }
       ].forEach(function (c) { %>
-        <li><a href="<%= c.href %>"><%= c.t %></a></li>
+      <li class="lp-value"><svg class="lp-icon" viewBox="0 0 48 48" aria-hidden="true"><%- c.i %></svg><h3><%= c.t %></h3><a href="<%= c.href %>"><%= c.a %></a></li>
       <% }) %>
-      </ul>
-    </nav>
+    </ul>
   </div>
 </section>
 
-<section class="section section--alt" id="guides">
-  <div class="container guides-split">
-    <div class="guides-split__photo"><%- include('partials/pic', { src: '/images/family-garden.webp', alt: 'An older woman and a younger woman looking at a photograph together on a garden bench.', sizes: '(max-width: 1023px) calc(100vw - 40px), 42vw', pos: 'center 40%' }) %></div>
-    <div class="guides-split__copy">
-      <h2 class="h2">Guides for families</h2>
-      <div class="guides">
+<section class="lp-section lp-section--tint" id="guides" aria-labelledby="guidesTitle">
+  <div class="container">
+    <div class="lp-head lp-head--center"><h2 id="guidesTitle" class="lp-h2">Guides for families</h2></div>
+    <div class="guides guides-row">
       <% [
         { t: 'A guide to choosing a care home', d: 'What to look for, questions to ask and how to know it feels right.', pdf: '/guides/choosing-a-care-home.pdf' },
         { t: 'Living well with dementia', d: 'Practical advice and reassurance for families and carers.', pdf: '/guides/living-well-with-dementia.pdf' },
         { t: 'Making the move easier', d: 'How to help a loved one settle in and feel at home quickly.', pdf: '/guides/making-the-move-easier.pdf' }
       ].forEach(function (g) { %>
-      <div class="guide-card">
+      <article class="lp-care guide-card">
         <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13ZM4 19.5A2.5 2.5 0 0 0 6.5 22H20"/></svg></div>
         <h3><%= g.t %></h3>
         <p><%= g.d %></p>
         <a href="<%= g.pdf %>" class="care-card__link" download target="_blank" rel="noopener">Download free<% var kb = guideKB(g.pdf); if (kb) { %> <span class="dl-meta">(PDF, <%= kb %> KB)</span><% } %>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
         </a>
-      </div>
+      </article>
       <% }) %>
-    </div>
     </div>
   </div>
 </section>
+</div>
 
 <%- include('partials/footer') %>

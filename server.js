@@ -458,12 +458,13 @@ app.get('/our-team', wrap(async (req, res, next) => {
   });
 }));
 
-app.get('/about-us', (req, res) => {
+app.get('/about-us', wrap(async (req, res) => {
   res.render('about-us', {
+    homes: await db.homes(),
     title: 'About us',
     description: 'About Venza Care UK: care homes where people are known, not just cared for. Residential, nursing, dementia, respite and end-of-life care.',
   });
-});
+}));
 
 // Each guide's size, for the download links ("PDF, 64 KB").
 const guideKB = (pdf) => { try { return Math.max(1, Math.round(fs.statSync(path.join(__dirname, 'public', pdf)).size / 1024)); } catch (e) { return 0; } };
@@ -883,8 +884,7 @@ app.get('/careers', wrap(async (req, res) => {
     locations: await db.jobLocations(),
     anyOpen: allOpen.length > 0,
     openCount: allOpen.length,
-    // The homes' own photos, for the top of the page.
-    homePhotos: (await db.homes()).filter((h) => h.photo).slice(0, 4).map((h) => ({ name: h.name, town: h.town, photo: h.photo })),
+    homes: await db.homes(),
     q: req.query.q || '',
     service,
     location,

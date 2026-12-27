@@ -1,0 +1,24 @@
+<%# The homepage's opening, for other pages: words and buttons on the left, one photo on the right.
+    Params: crumb, h1, lead, actions [{ href, label, primary, sr }], img, alt, pos %>
+<section class="vz-hero vz-hero--page" aria-labelledby="pageTitle">
+  <div class="vz-hero__main">
+    <div class="vz-split">
+      <div class="vz-copy">
+        <% if (locals.crumb) { %><div class="crumbs" hidden><a href="/">Home</a> › <%= crumb %></div><% } %>
+        <h1 id="pageTitle"><%= h1 %></h1>
+        <% if (locals.lead) { %><p class="vz-lead"><%= lead %></p><% } %>
+        <% if (locals.actions && actions.length) { %>
+        <div class="vz-actions">
+          <% actions.forEach(function (a) { %>
+          <% if (a.primary) { %><a class="vz-fill" href="<%= a.href %>"><%= a.label %></a><% } else { %><a class="vz-talk" href="<%= a.href %>"><%= a.label %><% if (a.sr) { %><span class="sr-only"><%= a.sr %></span><% } %><span class="vz-talk__arrow" aria-hidden="true">→</span></a><% } %>
+          <% }) %>
+        </div>
+        <% } %>
+        <% if (locals.after) { %><%- after %><% } %>
+      </div>
+      <div class="vz-scene">
+        <img src="<%= sized(img, 1200) %>" srcset="<%= sized(img, 800) %> 800w, <%= sized(img, 1200) %> 1200w" sizes="(max-width: 1023px) calc(100vw - 40px), 48vw" alt="<%= locals.alt || '' %>" style="object-position: <%= locals.pos || 'center' %>" fetchpriority="high" decoding="async" />
+      </div>
+    </div>
+  </div>
+</section>

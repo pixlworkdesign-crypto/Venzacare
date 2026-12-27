@@ -1,0 +1,42 @@
+<%# The homepage's row of home photos with the dark name band. Params: homes, title, id %>
+<% var rowHomes = (homes || []).filter(function (h) { return h.photo; }); if (rowHomes.length) { %>
+<section class="lp-section vz-homes vz-homes--page" aria-labelledby="<%= id %>">
+  <div class="container">
+    <div class="vz-homes-head"><h2 id="<%= id %>" class="vz-h2"><%= title %></h2></div>
+    <div class="lp-carousel" data-carousel>
+      <ul class="lp-homes" tabindex="0" aria-label="Our care homes">
+        <% rowHomes.forEach(function (h) { %>
+        <li class="lp-home">
+          <a href="/care-homes/<%= h.id %>">
+            <span class="lp-home__img"><img src="<%= sized(photoSrc(h.photo), 800) %>" alt="" loading="lazy" /></span>
+            <span class="lp-home__band">
+              <span class="lp-home__name"><%= h.name %></span>
+              <span class="lp-home__meta"><%= h.town %> · CQC: <%= cqcLabel(h) %></span>
+            </span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <% if (rowHomes.length > 1) { %>
+      <div class="lp-carousel__nav" hidden>
+        <button type="button" class="lp-arrow" data-dir="-1" aria-label="Previous homes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="lp-arrow" data-dir="1" aria-label="More homes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelectorAll('.vz-homes--page [data-carousel]').forEach(function (c) {
+    var row = c.querySelector('.lp-homes'), nav = c.querySelector('.lp-carousel__nav'); if (!nav) return;
+    var btns = nav.querySelectorAll('button');
+    function upd() { var max = row.scrollWidth - row.clientWidth - 2; nav.hidden = max <= 0; btns[0].disabled = row.scrollLeft <= 2; btns[1].disabled = row.scrollLeft >= max; }
+    btns.forEach(function (b) { b.addEventListener('click', function () {
+      var card = row.querySelector('.lp-home');
+      row.scrollBy({ left: (+b.getAttribute('data-dir')) * (card ? card.offsetWidth + 24 : row.clientWidth), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }); });
+    row.addEventListener('scroll', function () { requestAnimationFrame(upd); }, { passive: true });
+    window.addEventListener('resize', upd); upd();
+  });
+</script>
+<% } %>
