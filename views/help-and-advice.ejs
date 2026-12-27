@@ -1,28 +1,24 @@
 <%- include('partials/header') %>
 
-<section class="page-hero">
-  <div class="container">
-    <div class="crumbs" hidden><a href="/">Home</a> › Help &amp; advice</div>
-    <h1>Help with choosing care</h1>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <h2 class="sr-only">Where to start</h2>
-    <div class="care-grid">
-      <% [
-        { href: '/cqc-ratings', t: 'CQC ratings', d: 'The latest Care Quality Commission rating for every home, with links to the full inspection reports.', l: 'See our ratings' },
-        { href: '/faqs', t: 'Questions families ask', d: 'Visiting, moving in, what to bring, dementia care and more.', l: 'Read the answers' },
-        { href: '/compare', t: 'Compare our homes', d: 'Care, specialisms and facilities side by side.', l: 'Compare homes' },
-        { href: '/our-care', t: 'Types of care', d: 'What residential, nursing, dementia, respite and end-of-life care each mean.', l: 'Explore our care' },
-        { href: '/professionals', t: 'For professionals', d: 'Discharge teams, social workers and case managers: see each home’s specialist care and make a referral.', l: 'Make a referral' }
-      ].forEach(function (c) { %>
-      <a href="<%= c.href %>" class="care-card help-link"><div class="care-card__body">
-        <h3><%= c.t %><span aria-hidden="true"> →</span></h3>
-      </div></a>
-      <% }) %>
+<section class="page-hero page-hero--links">
+  <div class="container links-split">
+    <div>
+      <div class="crumbs" hidden><a href="/">Home</a> › Help &amp; advice</div>
+      <h1>Help with choosing care</h1>
     </div>
+    <nav aria-label="Where to start">
+      <ul class="link-list">
+      <% [
+        { href: '/cqc-ratings', t: 'CQC ratings' },
+        { href: '/faqs', t: 'Questions families ask' },
+        { href: '/compare', t: 'Compare our homes' },
+        { href: '/our-care', t: 'Types of care' },
+        { href: '/professionals', t: 'For professionals' }
+      ].forEach(function (c) { %>
+        <li><a href="<%= c.href %>"><%= c.t %></a></li>
+      <% }) %>
+      </ul>
+    </nav>
   </div>
 </section>
 

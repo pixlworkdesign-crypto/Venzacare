@@ -883,6 +883,8 @@ app.get('/careers', wrap(async (req, res) => {
     locations: await db.jobLocations(),
     anyOpen: allOpen.length > 0,
     openCount: allOpen.length,
+    // The homes' own photos, for the top of the page.
+    homePhotos: (await db.homes()).filter((h) => h.photo).slice(0, 4).map((h) => ({ name: h.name, town: h.town, photo: h.photo })),
     q: req.query.q || '',
     service,
     location,

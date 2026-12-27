@@ -1,21 +1,24 @@
 <%- include('partials/header') %>
 <% var T = textOf(SITE); %>
 
-<section class="page-hero">
-  <div class="container">
-    <div class="crumbs" hidden><a href="/">Home</a> › About us</div>
-    <h1>About Venza Care</h1>
-  </div>
-</section>
-
-<%# An editorial page: the introduction and its points side by side, one wide
-    photo, then what matters most as plain rows rather than cards. %>
-<section class="section about-intro">
-  <div class="container about-intro__grid">
+<section class="page-hero page-hero--about">
+  <div class="container about-top">
     <div>
+      <div class="crumbs" hidden><a href="/">Home</a> › About us</div>
+      <h1>About Venza Care</h1>
+    </div>
+    <div class="about-top__text">
       <h2><%= T.aboutTitle %></h2>
       <% if (T.aboutText) { %><p class="lead"><%= T.aboutText %></p><% } %>
     </div>
+  </div>
+</section>
+
+<%# The photo overlaps the cream introduction; the points sit in a row beneath it. %>
+<% var aboutImg = siteImage(SITE, 'about'); %>
+<section class="about-mid">
+  <div class="container">
+    <% if (aboutImg) { %><div class="about-photo"><%- include('partials/pic', { src: aboutImg, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 90vw', pos: 'center 18%' }) %></div><% } %>
     <% if (T.aboutPoints && T.aboutPoints.length) { %>
     <ul class="about-points">
       <% T.aboutPoints.forEach(function(p){ %><li><%= p %></li><% }) %>
@@ -23,10 +26,6 @@
     <% } %>
   </div>
 </section>
-
-<% var aboutImg = siteImage(SITE, 'about'); if (aboutImg) { %>
-<div class="container about-photo"><%- include('partials/pic', { src: aboutImg, alt: '', sizes: '(max-width: 1023px) calc(100vw - 40px), 90vw', pos: 'center 35%' }) %></div>
-<% } %>
 
 <section class="section about-values" aria-labelledby="valuesTitle">
   <div class="container about-values__grid">

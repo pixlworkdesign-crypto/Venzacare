@@ -1331,3 +1331,61 @@ html.menu-open .mobile-cta, html.menu-open .venza-chat-btn { display: none !impo
   .page .find-split .finder--panel form { grid-template-columns: minmax(0, 1fr); }
 }
 .page .care-jump a { text-decoration: none !important; }
+
+/* ---------- Help & advice: heading on the left, where to start on the right ---------- */
+.page .links-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 88px); align-items: center; }
+.page .link-list, .page .care-jump ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid #E6E0D5; }
+.page .link-list li { border-bottom: 1px solid #E6E0D5; max-width: none; }
+.page .link-list a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding: 16px 2px; color: var(--vz-ink); font: 400 clamp(1.25rem, 1.1rem + 0.45vw, 1.5rem)/1.3 Georgia, 'Times New Roman', serif; text-decoration: none !important; }
+.page .link-list a::after { content: '→'; font-family: Arial, Helvetica, sans-serif; color: var(--vz-teal); transition: transform 0.2s; }
+.page .link-list a:hover { color: var(--vz-teal); }
+.page .link-list a:hover::after { transform: translateX(3px); }
+.page .page-hero--links + .section { background: var(--vz-paper); }
+.page :is(.page-hero, .careers-hero) h1 { text-wrap: balance; }
+@media (max-width: 1023px) { .page .links-split { grid-template-columns: minmax(0, 1fr); } .page .links-split h1 { margin-bottom: 4px; } }
+
+/* ---------- About us: heading and opening words side by side, the photo overlapping, points in a row ---------- */
+.page .page-hero--about { padding-bottom: clamp(150px, 7.5rem + 8vw, 270px); }
+.page .about-top { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 88px); align-items: start; }
+.page .about-top__text h2 { margin: 0.35rem 0 1rem; font-size: clamp(1.625rem, 1.3rem + 1vw, 2.25rem); max-width: 22ch; }
+.page .about-top__text .lead { margin: 0; color: var(--vz-text); }
+.page .about-mid { display: flow-root; position: relative; z-index: 1; background: var(--vz-paper); padding-bottom: clamp(40px, 1.5rem + 3vw, 72px); }
+.page .about-mid .about-photo { margin-top: calc(-1 * clamp(100px, 5rem + 7vw, 210px)); }
+.page .about-mid .about-photo img { display: block; width: 100%; height: auto; aspect-ratio: 2.1; object-fit: cover; border-radius: 18px; }
+.page .about-mid .about-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 2.5vw, 40px); margin: clamp(32px, 3vw, 48px) 0 0; padding: 0; border: 0; }
+.page .about-mid .about-points li { border: 0; border-top: 2px solid var(--vz-teal); padding: 16px 0 0; font-size: 1.0625rem; line-height: 1.5; color: var(--vz-ink); max-width: none; }
+.page .about-mid .about-points li:last-child { border-bottom: 0; }
+.page .about-mid .about-points li::before { display: none; }
+.page .about-values { margin-top: 0; }
+@media (max-width: 1023px) {
+  .page .about-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .page .about-mid .about-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page .about-mid .about-photo img { aspect-ratio: 1.6; border-radius: 14px; }
+  .page .page-hero--about { padding-bottom: 96px; }
+  .page .about-mid .about-photo { margin-top: -72px; }
+}
+@media (max-width: 760px) { .page .about-mid .about-photo img { border-radius: 14px; } .page .about-mid .about-photo { width: auto; } }
+@media (max-width: 480px) { .page .about-mid .about-points { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+
+/* ---------- Careers: words on the left, the homes themselves on the right ---------- */
+.page .careers-top { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: clamp(32px, 4.5vw, 72px); align-items: center; }
+.page .careers-hero .careers-top > * { max-width: none; }
+.page .careers-top__copy h1 { font-size: clamp(2.5rem, 1.3rem + 3.3vw, 4rem); line-height: 1.05; letter-spacing: -0.04em; }
+.page .careers-homes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.page .careers-homes li { margin: 0; max-width: none; }
+.page .careers-homes img { display: block; width: 100%; height: auto; aspect-ratio: 1.35; object-fit: cover; border-radius: 14px; }
+.page .careers-homes span { display: block; margin-top: 8px; font: 400 0.9375rem/1.3 Arial, Helvetica, sans-serif; color: var(--vz-text); }
+.page .careers-homes--1 { grid-template-columns: minmax(0, 1fr); }
+.page .careers-homes--3 li:first-child { grid-column: 1 / -1; }
+.page .careers-homes--3 li:first-child img { aspect-ratio: 2.4; }
+.page .careers-why { background: var(--vz-paper); }
+.page .careers-why__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(28px, 5vw, 88px); align-items: start; }
+.page .careers-why h2 { margin: 0; }
+.page .careers-toolbar { background: var(--vz-paper); border: 1px solid #E6E0D5; border-radius: 16px; padding: clamp(18px, 2vw, 28px); box-shadow: 0 4px 16px #23362f08; }
+@media (max-width: 1023px) {
+  .page .careers-top, .page .careers-why__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .page .careers-homes { gap: 10px; }
+  .page .careers-homes span { font-size: 0.875rem; }
+}
