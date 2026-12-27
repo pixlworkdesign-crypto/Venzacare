@@ -132,8 +132,6 @@ h1, h2, h3, h4 {
 }
 .brand { display: flex; align-items: center; gap: 0.7rem; font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; color: var(--green-900); }
 .brand:hover { color: var(--green-900); }
-/* The smaller logo copies keep the original artwork’s exact proportions (1672 × 1077). */
-img[src$="logo-256.webp"], img[src$="logo-white-256.webp"] { aspect-ratio: 1672 / 1077; }
 .brand__logo { height: 52px; width: auto; display: block; }
 .brand small { display: block; font-family: var(--font-body); font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-700); font-weight: 700; }
 .footer__logo { height: 52px; width: auto; margin-bottom: 1rem; }

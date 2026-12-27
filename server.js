@@ -410,7 +410,7 @@ app.get('/', wrap(async (req, res) => {
   const where = res.locals.areaText ? 'Care homes in ' + res.locals.areaText : '';
   res.render('index', Object.assign(finderFilters(res.locals.SITE, liveHomes), {
     title: where && (where + ' · ' + res.locals.SITE.name).length <= 65 ? where : 'Care homes',
-    heroPhoto: content.siteImage(res.locals.SITE, 'homePhoto'),
+    heroPhoto: '/images/home-carer.webp',
     jsonLd: content.orgJsonLd(res.locals.SITE, res.locals.baseUrl),
     familyReviews: familyReviews(liveHomes),
     description: 'Venza Care UK care homes' + (res.locals.placeText ? ' in ' + res.locals.placeText : '') + ': residential, nursing, dementia, respite and end-of-life care. Arrange a visit.',
